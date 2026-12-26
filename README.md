@@ -210,6 +210,7 @@ PySci-Auditor/
 │   ├── memory/                   # store (M+/M-) & auto_dream (<25KB MEMORY.md)
 │   └── adapters/                 # mcp_server (6 read-only tools) & host_configs
 └── tests/
+    ├── test_sandbox_and_examples.py
     ├── test_silent_bugs_benchmark.py
     └── test_two_layer_readonly_audit.py
 ```
