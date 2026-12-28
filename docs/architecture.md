@@ -2,7 +2,7 @@
 
 This document summarizes the research motivation, strictly read-only two-layer architecture, `bubblewrap (bwrap)` sandboxing model, and external benchmark evaluations behind **PySci-Auditor v0.4.0**.
 
-> Visual diagrams: [Workflow Diagram](pysci_auditor_workflow.png) · [Architecture & Detection Matrix](pysci_auditor_architecture.png)
+> Visual diagrams: [Workflow Diagram](pysci_auditor_workflow.png) · [Architecture Diagram](pysci_auditor_architecture.png) · [Triage Packet Preview](demo_findings_card.png)
 
 ## 1. Why Strictly Read-Only?
 
