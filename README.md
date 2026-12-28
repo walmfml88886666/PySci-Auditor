@@ -104,15 +104,13 @@ Host configuration templates: [Codex CLI](examples/host_configs/codex_mcp_snippe
 
 ## Evaluations
 
-Current read-only results on public benchmarks and open-source repositories:
+Live detection comparison against related tools and current read-only evaluation snapshot (no internal version-over-version comparisons):
 
-| Benchmark / Repo | Result |
-| :--- | :--- |
-| **`PyCQA/bandit` (`examples/`)** | `556` alerts after collapsing (covers `71 / 92` files with security hits) |
-| **`Json604/silentbug-bench`** | `5 / 14` bugs caught, `0 / 4` control false positives, `0` `bwrap` errors |
-| **`karpathy/nanoGPT`** | `0` Layer 2 false positives |
-| **`OrderLab/TrainCheck`** (`84911.py`, `mnist.py`) | `0` Layer 2 false positives |
-| **Robotics** (`mjctrl`, `pink`, `brax/envs`) | `12 / 12` cross-ecosystem matrix, `0` simulation-contract false positives |
+<p align="center">
+  <img src="docs/demo_comparison.png" alt="PySci-Auditor vs related tools comparison and current evaluations" width="100%" />
+</p>
+
+Cross-statement semantic bugs (e.g., manual array-slice leakage, custom statistics helpers) remain intentionally delegated to the host LLM during triage. See [`docs/architecture.md`](docs/architecture.md#4-external-benchmark-results) for full notes.
 
 ---
 
@@ -129,7 +127,7 @@ Current read-only results on public benchmarks and open-source repositories:
 ```text
 PySci-Auditor/
 ├── antigravity-plugin/           # Manifest, rules, skill, verifier agent & SVG logo
-├── docs/                         # architecture.md & clean HTML/PNG diagrams
+├── docs/                         # architecture.md & visual diagrams
 ├── examples/                     # bad_sci.py & host_configs/
 ├── src/pysci_auditor/
 │   ├── core/                     # state.py
