@@ -31,7 +31,7 @@
 Read-only audit of [`examples/bad_sci.py`](examples/bad_sci.py) inside an offline `bubblewrap` sandbox:
 
 <p align="center">
-  <img src="docs/demo_cli_scan.png" alt="Terminal output from auditing examples/bad_sci.py" width="96%" />
+  <img src="docs/demo_cli_scan.png" alt="Terminal output from auditing examples/bad_sci.py" width="100%" />
 </p>
 
 <details>
