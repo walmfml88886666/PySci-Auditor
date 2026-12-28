@@ -56,18 +56,18 @@ To avoid relying on a single synthetic demo file, **PySci-Auditor v0.4.0** was b
 
 | Tool (Version) | `silentbug-bench` TP / 14 | Ctrl FP / 4 | `silentbug` Total Alerts | `bandit/examples` Sec Files / 92 | `bandit` Total Alerts | ML Repos Alerts (7 files) | Robotics Alerts (34 files) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`PySci-Auditor 0.4.0`** | **5 / 14** | **0 / 4** | 132 | **69 / 92** | **556** | 68 (`L2=0`) | 57 (`L2=0`) |
+| **`PySci-Auditor 0.4.0`** | **5 / 14** | **0 / 4** | 132 | **69 / 92** | **556** *(collapsed)* | 68 (`L2=0`) | 57 (`L2=0`) |
 | **`Bandit 1.9.4`** | 0 / 14 | 0 / 4 | 0 | **83 / 92** | 597 | 26 | 15 |
-| **`Ruff 0.17.8` (`+S,B,NPY`)** | 0 / 14 | 0 / 4 | 32 | 70 / 92 | 8,027 | 33 | 18 |
-| **`Ruff 0.17.8` (default)** | 0 / 14 | 0 / 4 | 24 | 6 / 92 | 7,720 | 43 | 3 |
+| **`Ruff 0.17.8` (`+S,B,NPY`)** | 0 / 14 | 0 / 4 | 32 | 70 / 92 | 8,027 *(7,275 B033)* | 33 | 18 |
+| **`Ruff 0.17.8` (repo cfg, no S)** | 0 / 14 | 0 / 4 | 24 | 6 / 92 | 7,720 *(7,275 B033)* | 43 | 3 |
 | **`Semgrep 1.190.0` (`p/python`)** | 0 / 14 | 0 / 4 | 0 | 16 / 92 | 120 | 0 | 0 |
 | **`BasedPyright 1.40.3`** | 0 / 14 | 0 / 4 | 3,569 | 0 / 92 | 1,534 | 1,179 | 1,847 |
 | **`mypy 2.5.0`** | 0 / 14 | 0 / 4 | 0 | 0 / 92 | 0 | 6 | 1 |
 
 **Scoring methodology & datasets:**
 - **`Json604/silentbug-bench`** (14 defective PyTorch repos + 4 clean controls): A TP is counted **only** when a finding matches the defect class within `±5` lines of the gold location after manual review. Unrelated findings (e.g., `F841`/`RUF059` unused variables, `reportUnknown*`/`reportMissingTypeArgument` type hints) are excluded from TP counts. `PySci-Auditor` hit `tb-01-zero-grad`, `tb-03-no-eval`, `tb-07-bn-pollute`, `tb-09-clip-before`, and `tb-12-detach`.
-- **`PyCQA/bandit/examples`** (92 Python security examples): Counts files flagged by security rules (`B*`, `S*`, `AST*`/security, `p/python`), run with `max_issues=2000` (no truncation). `PySci-Auditor` preserves `69/92` coverage while collapsing per-file noisy rules by **93.1%** vs `Ruff (+S,B,NPY)` (`556` vs `8,027`).
-- **Real-world noise & FP check** (41 open-source files): `karpathy/nanoGPT` (5 files) + `OrderLab/TrainCheck` (`84911.py`, `mnist.py`), and `mjctrl` (3 files) + `pink/pink` (31 files). `PySci-Auditor` produced **0** Layer 2 silent-bug false positives across all 41 files.
+- **`PyCQA/bandit/examples`** (92 Python security examples): Counts files flagged by security rules (`B*`, `S*`, `AST*`/security, `p/python`), run with `max_issues=2000` (no truncation). Note that **Ruff `repo cfg, no S`** inherits Bandit's own `pyproject.toml` (which does not enable `S*`); once `S*` is enabled, Ruff reaches **`70/92`**. Of Ruff's `8,027` total alerts (`7,720` without `S*`), **`7,275` (`90.6%`) originate from a single file (`long_set.py`, rule `B033`)**; the other 91 files account for `752` alerts. `PySci-Auditor` builds on Ruff/BasedPyright, adds ML/robotics silent-bug checks and the `bwrap` sandbox, and collapses per-file noisy rules (`>5 → 3`) down to **`556`** alerts without masking security hits.
+- **Real-world noise & FP check** (41 open-source files): `karpathy/nanoGPT` (5 files) + `OrderLab/TrainCheck` (`84911.py`, `mnist.py`), and `mjctrl` (3 files) + `pink/pink` (31 files). Ruff is very clean on these normal repositories (`33`/`18` alerts); `PySci-Auditor` adds BasedPyright + AST checks and produces **0** Layer 2 silent-bug false positives across all 41 files.
 
 ### Multi-Engine Robotics Simulation Evaluation
 - Cross-ecosystem synthetic matrix (12 positive & negative cases across `ros2`, `gazebo`, `pybullet`, `scipy.spatial.transform`, `pinocchio`, `newton`, `mujoco`, `isaaclab`, `genesis`, `brax`, `drake`, `transforms3d`): **12 / 12 passed**.
