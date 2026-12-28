@@ -1,588 +1,264 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PySci-Auditor v0.4.0 Architecture &amp; Issue Taxonomy</title>
+<meta charset="utf-8" />
 <style>
-  :root {
-    --bg: #f4f7fb;
-    --card: #ffffff;
-    --ink: #132238;
-    --muted: #52647c;
-    --line: #d6e0ec;
-    --blue: #2563eb;
-    --blue-bg: #eff6ff;
-    --teal: #0f766e;
-    --teal-bg: #f0fdfa;
-    --amber: #b45309;
-    --amber-bg: #fffbeb;
-    --purple: #6d28d9;
-    --purple-bg: #f5f3ff;
-    --rose: #be123c;
-    --slate-bg: #f8fafc;
-    --green: #15803d;
-    --green-bg: #f0fdf4;
-  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    width: 1680px;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: "Inter", "DejaVu Sans", system-ui, -apple-system, sans-serif;
-    padding: 28px 30px 32px;
-    line-height: 1.48;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: #0f172a;
+    background: #ffffff;
   }
-  .header {
-    background: linear-gradient(135deg, #0f1f3d 0%, #1d3b6f 55%, #0f5f67 100%);
-    color: #fff;
-    border-radius: 18px;
-    padding: 24px 30px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
-    box-shadow: 0 10px 26px rgba(15, 31, 61, 0.16);
-    margin-bottom: 18px;
+  code, pre, .mono {
+    font-family: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   }
-  .header h1 { font-size: 29px; font-weight: 800; letter-spacing: 0.2px; margin-bottom: 8px; }
-  .header p { font-size: 14.5px; color: #dbeafe; max-width: 1030px; }
-  .badges { display: grid; grid-template-columns: repeat(2, auto); gap: 8px 10px; }
-  .badge {
-    background: rgba(255,255,255,0.13);
-    border: 1px solid rgba(255,255,255,0.28);
-    border-radius: 9px;
-    padding: 6px 12px;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .badge.ro { background: rgba(16,185,129,0.25); border-color: rgba(167,243,208,0.65); }
-  .legend {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 10px 18px;
-    margin-bottom: 18px;
-    font-size: 12.5px;
-    color: var(--muted);
-  }
-  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
-  .dot.llm { background: var(--purple); }
-  .dot.l1 { background: var(--blue); }
-  .dot.l2 { background: var(--teal); }
-  .dot.dyn { background: var(--amber); }
-  .dot.user { background: var(--green); }
-  .dot.out { background: #64748b; }
-  .section {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 18px 22px 20px;
-    margin-bottom: 18px;
-    box-shadow: 0 3px 10px rgba(19, 34, 56, 0.04);
-  }
-  .sec-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-    padding-bottom: 9px;
-    border-bottom: 1px solid #e6edf5;
-  }
-  .sec-title h2 { font-size: 18px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 10px; }
-  .tag {
-    display: inline-block;
-    font-size: 11.5px;
-    font-weight: 700;
-    padding: 2px 9px;
-    border-radius: 999px;
-    color: #fff;
-    background: var(--blue);
-  }
-  .tag.purple { background: var(--purple); }
-  .tag.teal { background: var(--teal); }
-  .tag.green { background: var(--green); }
-  .sec-note { font-size: 12px; color: var(--muted); }
-  .flow-wrap { display: flex; flex-direction: column; gap: 12px; }
-  .lane {
-    display: grid;
-    grid-template-columns: 168px 1fr;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .lane-head {
-    padding: 14px 12px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 13.5px;
-    border-right: 1px solid var(--line);
-  }
-  .lane-head small { font-weight: 500; font-size: 11px; margin-top: 4px; opacity: 0.9; }
-  .lane.user .lane-head { background: var(--green-bg); color: var(--green); }
-  .lane.llm .lane-head { background: var(--purple-bg); color: var(--purple); }
-  .lane.plugin .lane-head { background: var(--blue-bg); color: var(--blue); }
-  .lane-body { padding: 12px 16px; display: flex; align-items: stretch; gap: 12px; background: #fff; }
-  .node {
-    flex: 1;
-    border: 1.5px solid var(--line);
-    border-radius: 10px;
-    padding: 10px 12px;
-    background: var(--slate-bg);
-    font-size: 12px;
-  }
-  .node h3 { font-size: 13px; font-weight: 800; margin-bottom: 4px; }
-  .node.user { border-color: #86efac; background: var(--green-bg); }
-  .node.llm { border-color: #c4b5fd; background: var(--purple-bg); }
-  .node.l1 { border-color: #93c5fd; background: var(--blue-bg); }
-  .node.l2 { border-color: #5eead4; background: var(--teal-bg); }
-  .node.dyn { border-color: #fcd34d; background: var(--amber-bg); }
-  .node.fuse { border-color: #a5b4fc; background: #eef2ff; }
-  .node.out { border-style: dashed; border-color: #94a3b8; background: #f1f5f9; color: #334155; }
-  .arrow-col { display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 20px; font-weight: 900; width: 22px; flex: 0 0 22px; }
-  .pill {
-    display: inline-block;
-    font-size: 10.5px;
-    font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 5px;
-    margin-bottom: 4px;
-    background: rgba(15, 23, 42, 0.08);
-  }
-  .bridge-row {
-    display: grid;
-    grid-template-columns: 168px repeat(4, 1fr);
-    gap: 10px;
-    align-items: center;
-    padding: 0 4px;
-  }
-  .bridge {
-    background: #fff;
-    border: 1.5px solid #cbd5e1;
-    border-radius: 999px;
-    text-align: center;
-    padding: 4px 10px;
-    font-size: 11.4px;
-    font-weight: 700;
-    color: #334155;
-  }
-  .bridge.b-purple { border-color: #a78bfa; background: #f5f3ff; color: var(--purple); }
-  .bridge.b-blue { border-color: #60a5fa; background: #eff6ff; color: var(--blue); }
-  .bridge.b-green { border-color: #4ade80; background: #f0fdf4; color: var(--green); }
-  .bridge.b-gray { border-style: dashed; border-color: #94a3b8; color: #475569; }
-  .boundary-banner {
-    margin-top: 12px;
-    border: 2px dashed #94a3b8;
+
+  html, body { width: 1240px; height: 626px; overflow: hidden; background: #ffffff; }
+  .canvas {
+    width: 1240px; height: 626px; padding: 22px 28px 18px;
     background: #f8fafc;
-    border-radius: 11px;
-    padding: 10px 16px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 12.2px;
-    color: #334155;
   }
-  .two-cols { display: grid; grid-template-columns: 1fr 1.08fr; gap: 16px; }
-  .layer-box { border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-  .layer-box.l1 { border-color: #93c5fd; background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%); }
-  .layer-box.l2 { border-color: #5eead4; background: linear-gradient(180deg, #f3fdfa 0%, #ffffff 100%); }
-  .layer-box h3 { font-size: 15.5px; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
-  .cat-card {
-    background: #fff;
-    border: 1px solid #dde6f0;
-    border-left: 4px solid var(--blue);
-    border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 11.6px;
+  .top {
+    display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px;
   }
-  .cat-card.sci { border-left-color: var(--teal); }
-  .cat-card.sec { border-left-color: var(--rose); }
-  .cat-card.warn { border-left-color: var(--amber); }
-  .cat-card.span2 { grid-column: span 2; }
-  .cat-card .ctitle { font-weight: 800; font-size: 12.2px; color: var(--ink); margin-bottom: 3px; }
-  .cat-card code {
-    background: #eef2f7;
-    color: #1e3a5f;
-    padding: 0 4px;
-    border-radius: 3px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 10.6px;
+  .top h1 { font-size: 21px; font-weight: 750; color: #0f172a; letter-spacing: -0.02em; }
+  .top p { font-size: 12.5px; color: #64748b; margin-top: 2px; }
+  .top-badges { display: flex; gap: 8px; }
+  .tb {
+    font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 7px;
+    border: 1px solid #cbd5e1; background: #ffffff; color: #334155;
   }
-  .dyn-strip {
-    margin-top: 10px;
-    background: var(--amber-bg);
-    border: 1px solid #fcd34d;
-    border-radius: 9px;
-    padding: 9px 11px;
-    font-size: 11.6px;
+  .tb-green { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+  .layout { display: flex; gap: 20px; height: 506px; }
+  /* Left column: Standard Linter */
+  .naive {
+    width: 282px; flex: 0 0 282px; background: #f1f5f9; border: 1.5px solid #cbd5e1;
+    border-radius: 16px; padding: 16px; display: flex; flex-direction: column;
   }
-  .dyn-strip strong { color: var(--amber); }
-  .dyn-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-  .chip {
-    background: #fff;
-    border: 1px solid #f59e0b;
-    color: #92400e;
-    border-radius: 6px;
-    padding: 2px 8px;
-    font-size: 11px;
-    font-weight: 700;
+  .section-tag {
+    display: inline-block; font-size: 11.5px; font-weight: 700;
+    padding: 3px 10px; border-radius: 999px; margin-bottom: 10px; width: fit-content;
   }
-  .mcp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .mcp-card {
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 10px 12px;
-    background: var(--slate-bg);
-    font-size: 11.6px;
+  .tag-gray { background: #e2e8f0; color: #334155; }
+  .tag-teal { background: #ccfbf1; color: #115e59; }
+  .code-box {
+    background: #1e293b; color: #e2e8f0; border-radius: 10px; padding: 12px 13px;
+    font-size: 10.2px; line-height: 1.58; margin: 6px 0 12px; white-space: pre; overflow: hidden;
   }
-  .mcp-card .mname {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-weight: 800;
-    font-size: 12px;
-    color: var(--blue);
-    margin-bottom: 3px;
+  .kw { color: #c084fc; }
+  .fn { color: #67e8f9; }
+  .cm { color: #94a3b8; }
+  .num { color: #fcd34d; }
+  .warn-pill {
+    background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
+    border-radius: 9px; padding: 8px 10px; font-size: 11px; font-weight: 600;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 7px;
   }
-  .mcp-card .mmeta { font-size: 10.8px; color: var(--teal); font-weight: 700; margin-bottom: 4px; }
-  .refs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 4px; }
-  .ref-card {
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    padding: 8px 11px;
-    background: #fff;
-    font-size: 11.3px;
+  .err-pill {
+    background: #fee2e2; border: 1px solid #ef4444; color: #991b1b;
+    border-radius: 9px; padding: 8px 10px; font-size: 11px; font-weight: 600;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 7px;
   }
-  .ref-card strong { display: block; color: var(--ink); font-size: 12px; margin-bottom: 2px; }
+  .ok-exit {
+    margin-top: auto; background: #ffffff; border: 1.5px solid #cbd5e1;
+    border-radius: 10px; padding: 10px 12px; font-size: 11.5px; color: #475569;
+    text-align: center;
+  }
+  .ok-exit strong { color: #dc2626; display: block; font-size: 12px; margin-top: 2px; }
+
+  /* Right column: PySci-Auditor */
+  .main {
+    flex: 1; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 16px;
+    padding: 15px 19px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+  }
+  .stage {
+    border: 1.3px solid #e2e8f0; border-radius: 13px; padding: 11px 14px;
+    background: #fafbfc; position: relative;
+  }
+  .stage-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px;
+  }
+  .stage-title {
+    font-size: 12.5px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;
+  }
+  .num-dot {
+    width: 22px; height: 22px; border-radius: 7px; color: #ffffff;
+    font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .stage-note { font-size: 10.5px; color: #64748b; }
+
+  .host-row { display: flex; gap: 10px; align-items: center; }
+  .host-card {
+    flex: 1; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 9px;
+    padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 600; color: #334155;
+  }
+  .host-card span { display: block; font-size: 9.5px; font-weight: 500; color: #64748b; margin-top: 2px; }
+
+  .cards-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .pillar {
+    border-radius: 11px; padding: 12px 13px; border: 1.4px solid;
+    display: flex; flex-direction: column;
+  }
+  .p-blue { background: #eef2ff; border-color: #a5b4fc; }
+  .p-green { background: #ecfdf5; border-color: #6ee7b7; }
+  .p-amber { background: #fffbeb; border-color: #fcd34d; }
+  .pillar h4 { font-size: 12.2px; font-weight: 700; margin-bottom: 6px; }
+  .p-blue h4 { color: #312e81; }
+  .p-green h4 { color: #064e3b; }
+  .p-amber h4 { color: #78350f; }
+  .pillar ul { list-style: none; font-size: 10.8px; line-height: 1.56; color: #334155; margin-bottom: 10px; }
+  .pillar li::before { content: "• "; font-weight: 700; opacity: 0.65; }
+  .p-tag {
+    display: inline-block; margin-top: auto; align-self: flex-start; font-size: 9.5px; font-weight: 700;
+    padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,0.85); color: #334155;
+    border: 1px solid rgba(15,23,42,0.08);
+  }
+
+  .stage-bottom { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; }
+  .out-card {
+    border-radius: 10px; padding: 11px 13px; border: 1.3px solid; background: #ffffff;
+  }
+  .o-teal { border-color: #5eead4; background: #f0fdfa; }
+  .o-purple { border-color: #c4b5fd; background: #f5f3ff; }
+  .out-card h4 { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .o-teal h4 { color: #115e59; }
+  .o-purple h4 { color: #5b21b6; }
+  .out-card p { font-size: 10.8px; line-height: 1.48; color: #475569; }
+
+  .down-arrow {
+    text-align: center; line-height: 1; margin: -9px 0 -9px; z-index: 2; color: #64748b; font-size: 13px;
+  }
   .footer {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11.5px;
-    color: var(--muted);
-    padding: 4px 6px 0;
+    margin-top: 10px; display: flex; justify-content: space-between;
+    font-size: 10.8px; color: #64748b;
   }
 </style>
 </head>
 <body>
-
-  <div class="header">
+<div class="canvas">
+  <div class="top">
     <div>
-      <h1>PySci-Auditor v0.4.0 · Read-Only Two-Layer Python Audit Architecture</h1>
-      <p>Focused strictly on <strong>discovering Python bugs</strong> (Layer 1 general static/type/security + Layer 2 scientific/ML/robotics silent bugs with <code>bwrap</code>-sandboxed micro-probes) → returning evidence and code slices → <strong>verified independently by the host LLM before reporting</strong>. Zero modifications to user code.</p>
+      <h1>PySci-Auditor Architecture</h1>
+      <p>Why a single linter misses silent scientific bugs — and how two read-only layers + host-LLM triage catch them safely</p>
     </div>
-    <div class="badges">
-      <div class="badge ro">Read-Only · modifies_code = false</div>
-      <div class="badge">Package: pysci-auditor 0.4.0</div>
-      <div class="badge">CLI: pysci-auditor-mcp (6 tools)</div>
-      <div class="badge">HTTP Port: :8766 (MIT)</div>
-    </div>
-  </div>
-
-  <div class="legend">
-    <strong>Color Legend:</strong>
-    <span><i class="dot user"></i>User Request &amp; Decision</span>
-    <span><i class="dot llm"></i>Host LLM (Verifier)</span>
-    <span><i class="dot l1"></i>Layer 1 Static / Type / Security</span>
-    <span><i class="dot l2"></i>Layer 2 Scientific Static AST</span>
-    <span><i class="dot dyn"></i>bwrap Dynamic Micro-Probes (auto)</span>
-    <span><i class="dot out"></i>Outside Plugin Scope</span>
-  </div>
-
-  <div class="section">
-    <div class="sec-title">
-      <h2><span class="tag purple">Core Flow</span> User · Host LLM · PySci-Auditor Collaboration Swimlanes</h2>
-      <span class="sec-note">Clear handoff boundaries · Zero auto-editing · Zero backend LLM dependency</span>
-    </div>
-
-    <div class="flow-wrap">
-      <div class="lane user">
-        <div class="lane-head">User<small>Scope &amp; final decisions</small></div>
-        <div class="lane-body">
-          <div class="node user" style="flex:0.95;">
-            <span class="pill">Start</span>
-            <h3>1. Submit Python file / repo</h3>
-            Provide target path and optional domain hint (general / PyTorch / NumPy / robotics sim). Default mode is <code>auto</code>.
-          </div>
-          <div class="arrow-col">→</div>
-          <div class="node user" style="flex:1.1;">
-            <span class="pill">Sandbox Control</span>
-            <h3>Auto-select static or bwrap</h3>
-            Runs offline read-only inside <code>bwrap</code> when available; otherwise falls back to static-only <code>disabled</code>.
-          </div>
-          <div class="arrow-col">→</div>
-          <div class="node user" style="flex:1.05;">
-            <span class="pill">Review</span>
-            <h3>Receive verified report</h3>
-            Clearly separates confirmed bugs, filtered false positives, and engine/dynamic coverage limits.
-          </div>
-          <div class="arrow-col">→</div>
-          <div class="node out" style="flex:1.05;">
-            <span class="pill">Decoupled</span>
-            <h3>Code edits outside plugin</h3>
-            User decides whether and how to edit code directly with the host LLM.
-          </div>
-        </div>
-      </div>
-
-      <div class="bridge-row">
-        <div></div>
-        <div class="bridge b-green">Path / domain / diff flag ↓</div>
-        <div class="bridge b-green">auto / static-only toggle ↓</div>
-        <div class="bridge b-purple">Verified findings + limits ↑</div>
-        <div class="bridge b-gray">Edits outside PySci-Auditor</div>
-      </div>
-
-      <div class="lane llm">
-        <div class="lane-head">Host LLM<small>Independent verifier</small></div>
-        <div class="lane-body">
-          <div class="node llm" style="flex:0.9;">
-            <span class="pill">Dispatch</span>
-            <h3>Pick tool &amp; scope</h3>
-            Call <code>run_full_python_audit</code> (supports <code>git_diff_only</code>) or single-layer tools.
-          </div>
-          <div class="arrow-col">→</div>
-          <div class="node llm" style="flex:1.45;">
-            <span class="pill">Core Triage</span>
-            <h3>Verify findings against code context</h3>
-            Use <code>context_slice</code> and <code>llm_verify_question</code> to label each item: <strong>[Confirmed / False Positive / Needs Context]</strong> (e.g., isolate env import errors, verify active training branches).
-          </div>
-          <div class="arrow-col">→</div>
-          <div class="node llm" style="flex:1.05;">
-            <span class="pill">Blind Spots</span>
-            <h3>Check 5 semantic gaps</h3>
-            Paper equations · physical units &amp; frames · data distribution shift · async/GPU state · isolated env imports.
-          </div>
-          <div class="arrow-col">→</div>
-          <div class="node llm" style="flex:0.9;">
-            <span class="pill">Optional Memory</span>
-            <h3>Report &amp; record feedback</h3>
-            On user approval, call <code>record_triage_feedback</code> to store <code>M+ / M-</code> verdicts.
-          </div>
-        </div>
-      </div>
-
-      <div class="bridge-row">
-        <div></div>
-        <div class="bridge b-purple">MCP request &amp; sandbox mode ↓</div>
-        <div class="bridge b-blue">Evidence + ±5-line slices ↑</div>
-        <div class="bridge b-purple">Optional M+ / M- verdict ↓</div>
-        <div class="bridge b-gray">Plugin DB only · zero repo writes</div>
-      </div>
-
-      <div class="lane plugin">
-        <div class="lane-head">PySci-Auditor<small>MCP Read-Only Server<br/>Zero internal LLM calls</small></div>
-        <div class="lane-body">
-          <div class="node l1" style="flex:1.15;">
-            <span class="pill">Layer 1 · Zero Execution</span>
-            <h3>Ruff + BasedPyright + AST</h3>
-            <code>ruff check --no-fix --output-format json</code><br/>
-            <code>basedpyright --outputjson</code><br/>
-            Zero-dependency AST fallback + per-file noise collapsing (&gt;5 → 3 samples).
-          </div>
-          <div class="arrow-col">+</div>
-          <div class="node l2" style="flex:1.05;">
-            <span class="pill">Layer 2A · Zero Execution</span>
-            <h3>static_ast · 6 Lineages</h3>
-            Data leakage / RNG / autograd (two-sided clip + eval() flow + log/dict exempt) / broadcast / numerics / multi-engine sim.
-          </div>
-          <div class="arrow-col">+</div>
-          <div class="node dyn" style="flex:0.95;">
-            <span class="pill">Layer 2B · bwrap Sandbox</span>
-            <h3>Offline · RO · 15s Timeout</h3>
-            <strong>Auto-enabled with bwrap</strong>: AST-imported sibling <code>.py</code> read-only mounts; blocks <code>.env/.ssh</code> &amp; network.
-          </div>
-          <div class="arrow-col">→</div>
-          <div class="node fuse" style="flex:1.15;">
-            <span class="pill">Fusion &amp; Triage Packet</span>
-            <h3>Evidence → llm_triage_packet</h3>
-            Merges static + dynamic to <code>hybrid / confirmed</code>; deduplicates <code>NPY002</code> + RNG; applies <code>M-</code> suppression.
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="boundary-banner">
-      <span><strong>Strict Read-Only Guarantee:</strong> No auto-patching loop, no test mutation, no target file writes, and zero <code>--fix</code> flags anywhere in the server.</span>
-      <span><strong>SQLite Scope:</strong> Audit summaries + <code>M+</code> real patterns / <code>M-</code> false-positive fingerprints (<code>data/auditor_ledger.db</code>).</span>
+    <div class="top-badges">
+      <span class="tb tb-green">modifies_code = false</span>
+      <span class="tb">6 MCP Tools</span>
+      <span class="tb">bwrap Offline RO</span>
     </div>
   </div>
 
-  <div class="section">
-    <div class="sec-title">
-      <h2><span class="tag teal">Detection Matrix</span> Full Taxonomy of Detectable Python Issues</h2>
-      <span class="sec-note">Complementary layers: general bugs (Layer 1) + exit-code-0 scientific silent bugs (Layer 2)</span>
+  <div class="layout">
+    <!-- Left: Naive -->
+    <div class="naive">
+      <span class="section-tag tag-gray">Standard Linter Only</span>
+      <p style="font-size:11px;color:#475569;line-height:1.45;">Great for syntax &amp; formatting, blind to scientific contracts:</p>
+      <div class="code-box mono"><span class="cm"># Valid Python — exits 0</span>
+<span class="kw">def</span> <span class="fn">pipeline</span>(X, y, sc):
+  X = sc.fit_transform(X)
+  <span class="kw">return</span> split(X, y)
+
+<span class="kw">def</span> <span class="fn">mse</span>(pred, target):
+  <span class="kw">return</span> (pred-target)**<span class="num">2</span>
+
+<span class="kw">return</span> np.log(probs)</div>
+      <div class="err-pill">&#10007;&nbsp; Pre-split data leakage</div>
+      <div class="err-pill">&#10007;&nbsp; (B,1)&minus;(B,) &rarr; (B,B) broadcast</div>
+      <div class="warn-pill">!&nbsp; Unguarded log(0) &rarr; -inf</div>
+      <div class="warn-pill">!&nbsp; xyzw vs wxyz mismatch</div>
+      <div class="ok-exit">
+        Linter result: <code>0 errors</code>
+        <strong>Silent wrong results!</strong>
+      </div>
     </div>
 
-    <div class="two-cols">
-      <div class="layer-box l1">
-        <h3>
-          <span>Layer 1 · General Static / Type / Security</span>
-          <span class="tag">Zero Execution · Never --fix</span>
-        </h3>
-        <div class="grid-2">
-          <div class="cat-card sec">
-            <div class="ctitle">1. Syntax Errors (syntax_error)</div>
-            Ruff <code>E9 / invalid-syntax</code> + <code>AST001</code>: locates missing brackets, colons, indentation, and invalid syntax.
+    <!-- Right: PySci-Auditor -->
+    <div class="main">
+      <!-- Stage 1 -->
+      <div class="stage">
+        <div class="stage-head">
+          <div class="stage-title"><span class="num-dot" style="background:#0f766e;">1</span>MCP Host &amp; Read-Only Gate</div>
+          <span class="stage-note">Zero backend LLM calls inside plugin &middot; stdio or :8766 HTTP</span>
+        </div>
+        <div class="host-row">
+          <div class="host-card">Antigravity<span>Plugin &amp; Subagent</span></div>
+          <div class="host-card">OpenAI Codex<span>~/.codex/config.toml</span></div>
+          <div class="host-card">ChatGPT / DSH<span>Streamable HTTP MCP</span></div>
+          <div class="host-card" style="background:#f0fdfa;border-color:#5eead4;color:#0f766e;">run_full_python_audit<span>auto &middot; git_diff_only</span></div>
+        </div>
+      </div>
+
+      <div class="down-arrow">&#9660;</div>
+
+      <!-- Stage 2 -->
+      <div class="stage" style="flex:1;display:flex;flex-direction:column;">
+        <div class="stage-head">
+          <div class="stage-title"><span class="num-dot" style="background:#0284c7;">2</span>Two-Layer Complementary Audit Engine</div>
+          <span class="stage-note">Fuses static precision with sandboxed dynamic evidence</span>
+        </div>
+        <div class="cards-3" style="flex:1;">
+          <div class="pillar p-blue">
+            <h4>Layer 1 &middot; General Python</h4>
+            <ul>
+              <li><code>ruff --no-fix</code> (E9/F/B/S/NPY)</li>
+              <li><code>basedpyright</code> type/attr checks</li>
+              <li>Zero-dep AST security fallback</li>
+              <li>Noise collapse (&gt;5 &rarr; 3 alerts)</li>
+            </ul>
+            <span class="p-tag">Zero execution</span>
           </div>
-          <div class="cat-card">
-            <div class="ctitle">2. Undefined / Imports (undefined_or_import)</div>
-            Ruff <code>F821–F823 / F811 / F401 / F841</code> + Pyright <code>reportUndefinedVariable</code>; <code>reportMissingImports</code> downgraded to low.
+          <div class="pillar p-green">
+            <h4>Layer 2A &middot; Silent-Bug AST</h4>
+            <ul>
+              <li>Data leakage &amp; target groupby</li>
+              <li>RNG / DataLoader worker seeds</li>
+              <li>Autograd, clip order, eval() flow</li>
+              <li>Numerics &amp; 12-engine sim contracts</li>
+            </ul>
+            <span class="p-tag">6 lineages &middot; Zero exec</span>
           </div>
-          <div class="cat-card">
-            <div class="ctitle">3. Type &amp; Attribute Errors (type_error)</div>
-            BasedPyright: return/arg mismatches, <code>reportAttributeAccessIssue</code>, <code>reportOptionalMemberAccess</code>, <code>reportUnboundVariable</code>.
-          </div>
-          <div class="cat-card warn">
-            <div class="ctitle">4. Bug Anti-Patterns (bug_risk)</div>
-            Ruff <code>B / PLE / PLW / BLE</code> + AST: mutable defaults <code>def f(x=[])</code>, late-binding loops <code>B023</code>, bare <code>except</code>, tuple <code>assert (a, b)</code>, literal <code>is</code>.
-          </div>
-          <div class="cat-card sec">
-            <div class="ctitle">5. Security Risks (security_risk)</div>
-            Ruff <code>S*</code> + AST: <code>eval/exec</code>, <code>pickle.load</code>, unsafe <code>yaml.load</code>, <code>subprocess(shell=True)</code>, suspected hardcoded secrets.
-          </div>
-          <div class="cat-card">
-            <div class="ctitle">6. Scientific API Norms (scientific_api_norm)</div>
-            Ruff <code>NPY*</code> including <code>NPY002</code> legacy global NumPy RNG calls; fused with Layer 2 RNG findings.
-          </div>
-          <div class="cat-card span2">
-            <div class="ctitle">7. Style &amp; Noisy-Rule Collapsing (style_and_best_practice)</div>
-            High-SNR Ruff <code>PIE / SIM / RUF</code> rules; &gt;5 identical <code>rule_id</code> alerts per file collapse to 3 representative samples + <code>collapsed_additional</code> (93.3% noise cut on bandit/examples).
+          <div class="pillar p-amber">
+            <h4>Layer 2B &middot; bwrap Sandbox</h4>
+            <ul>
+              <li>Hypothesis PBT counterexamples</li>
+              <li>Asymmetric broadcast &amp; bounds</li>
+              <li>Finite-diff &amp; PyTorch grad hooks</li>
+              <li>jaxtyping + quat norm checks</li>
+            </ul>
+            <span class="p-tag">8 probes &middot; Offline RO 15s</span>
           </div>
         </div>
       </div>
 
-      <div class="layer-box l2">
-        <h3>
-          <span>Layer 2 · Scientific / DL / Simulation Silent Bugs</span>
-          <span class="tag teal">6 Lineages + 8 Dynamic Probes</span>
-        </h3>
-        <div class="grid-2">
-          <div class="cat-card sci">
-            <div class="ctitle">1. Data Leakage (data_leakage)</div>
-            Pre-split <code>fit/fit_transform</code> and global stats (<code>mean/std/fillna</code>), fitting on test/val, and target-column <code>groupby</code> encoding leakage.
+      <div class="down-arrow">&#9660;</div>
+
+      <!-- Stage 3 -->
+      <div class="stage">
+        <div class="stage-head">
+          <div class="stage-title"><span class="num-dot" style="background:#7c3aed;">3</span>Evidence Fusion &amp; Independent Host-LLM Triage</div>
+          <span class="stage-note">Separates discovery from editing to prevent action bias</span>
+        </div>
+        <div class="stage-bottom">
+          <div class="out-card o-teal">
+            <h4>Structured <code>llm_triage_packet</code></h4>
+            <p>Upgrades matching static+dynamic hits to <b>hybrid / confirmed</b>, merges <code>NPY002</code>+RNG, suppresses <code>M-</code> history, attaches <code>&plusmn;5</code>-line slices &amp; verify questions.</p>
           </div>
-          <div class="cat-card sci">
-            <div class="ctitle">2. RNG Contamination (rng_contamination)</div>
-            Unseeded global <code>np.random/random/torch.rand*</code>, multi-worker <code>DataLoader</code> missing <code>worker_init_fn</code>, and constant seed resets inside loops.
-          </div>
-          <div class="cat-card sci">
-            <div class="ctitle">3. Autograd Breakage (autograd_breakage)</div>
-            Non-logging <code>.detach()/.data/.item()</code> (exempts post-backward/eval/dict <code>+=</code>), <code>backward/step</code> inside <code>no_grad</code>, two-sided <code>clip_grad</code> order, and control-flow <code>train()→no_grad()</code> missing <code>eval()</code>.
-          </div>
-          <div class="cat-card sci">
-            <div class="ctitle">4. Broadcast / Reduction (broadcast_reduction)</div>
-            <code>pred - target</code> shape risk, <code>softmax</code> missing <code>dim=</code>, <code>.view()</code> after <code>transpose/permute</code>, and <code>jaxtyping</code> annotations without <code>@jaxtyped</code>.
-          </div>
-          <div class="cat-card sci">
-            <div class="ctitle">5. Numerical Instability (numerical_instability)</div>
-            Unguarded <code>log</code> (with cross-line two-sided <code>clip/clamp</code> tracking), manual softmax <code>exp</code>, and double <code>softmax/sigmoid</code> before <code>CrossEntropyLoss</code>/<code>BCEWithLogitsLoss</code>.
-          </div>
-          <div class="cat-card sci">
-            <div class="ctitle">6. Multi-Engine Sim Contracts (sim_geometry_contract)</div>
-            Cross-ecosystem quaternion mismatch: <code>xyzw</code> (SciPy/PyBullet/ROS/Gazebo/Pinocchio/Newton) vs <code>wxyz</code> (MuJoCo/Isaac Lab/Genesis/Brax/Drake/transforms3d), oversized <code>dt</code>/<code>setTimeStep</code>, and degree literals in trig calls.
+          <div class="out-card o-purple">
+            <h4>Host LLM Verdict &rarr; User Report</h4>
+            <p>Checks cross-file context &amp; 5 semantic blind spots (equations, units, data shift). Any code edits happen <b>strictly outside</b> PySci-Auditor.</p>
           </div>
         </div>
-        <div class="dyn-strip">
-          <strong><code>bwrap</code>-sandboxed dynamic micro-probes (<code>run_dynamic_probe="auto"</code>; static + dynamic matches fuse to <code>hybrid / confirmed</code>):</strong>
-          <div class="dyn-chips">
-            <span class="chip">1. Asymmetric Broadcast (3,1) vs (3,)</span>
-            <span class="chip">2. Boundary 0.0 / 1000.0</span>
-            <span class="chip">3. Hypothesis PBT Counterexample</span>
-            <span class="chip">4. Batch Permutation Leakage</span>
-            <span class="chip">5. Quaternion Norm ||q||=1</span>
-            <span class="chip">6. NumPy Finite-Diff Grad</span>
-            <span class="chip">7. PyTorch Hook + detect_anomaly</span>
-            <span class="chip">8. jaxtyping + beartype</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="sec-title">
-      <h2><span class="tag green">MCP &amp; Design Lineage</span> 6 Read-Only MCP Tools &amp; Open-Source Inspirations</h2>
-      <span class="sec-note">Standardized stdio / streamable-http MCP interface for Antigravity, Codex CLI, ChatGPT, and more</span>
-    </div>
-
-    <div class="mcp-grid">
-      <div class="mcp-card">
-        <div class="mname">1. check_scientific_runtime()</div>
-        <div class="mmeta">Zero target execution · Self-check</div>
-        Reports status of <code>ruff</code>, <code>basedpyright</code>, <code>bwrap</code> sandbox, <code>torch</code> CPU autograd, and optional <code>mujoco</code> smoke test.
-      </div>
-      <div class="mcp-card">
-        <div class="mname">2. audit_python_general(...)</div>
-        <div class="mmeta">Zero target execution · Layer 1</div>
-        Runs <code>ruff --no-fix</code> + <code>basedpyright</code> + built-in AST safety/bug rules with per-file noisy-rule collapsing.
-      </div>
-      <div class="mcp-card">
-        <div class="mname">3. audit_silent_bugs(...)</div>
-        <div class="mmeta">Default: auto (bwrap) · Layer 2</div>
-        Runs 6-lineage <code>static_ast</code> plus 8 dynamic micro-probes inside an offline read-only <code>bwrap</code> sandbox when usable.
-      </div>
-      <div class="mcp-card">
-        <div class="mname">4. run_full_python_audit(...)</div>
-        <div class="mmeta">Default: auto (bwrap) · Primary</div>
-        Fuses L1 + L2, suppresses <code>M-</code> history, supports <code>git_diff_only=True</code>, and emits <code>llm_triage_packet</code>.
-      </div>
-      <div class="mcp-card">
-        <div class="mname">5. record_triage_feedback(...)</div>
-        <div class="mmeta">Plugin DB only · Noise reduction</div>
-        Stores confirmed verdicts (<code>M+</code>) or false positives (<code>M-</code>) inside the plugin's own SQLite ledger.
-      </div>
-      <div class="mcp-card">
-        <div class="mname">6. consolidate_auditor_auto_dream()</div>
-        <div class="mmeta">Plugin index only · &lt; 25 KB</div>
-        Deduplicates and compacts <code>M+ / M-</code> triage history into a concise <code>data/MEMORY.md</code> index.
-      </div>
-    </div>
-
-    <div class="refs-grid" style="margin-top:12px;">
-      <div class="ref-card">
-        <strong>1. OrderLab/TrainCheck · Integrated</strong>
-        Two-sided <code>clip_grad</code> order, control-flow <code>eval()</code> tracking, and backward-hook dead/NaN detection.
-      </div>
-      <div class="ref-card">
-        <strong>2. jaxtyping + beartype · Integrated</strong>
-        Flags missing <code>@jaxtyped</code> statically and validates symbolic shapes/dtypes dynamically.
-      </div>
-      <div class="ref-card">
-        <strong>3. ropas/pytea (SMT) · Complementary</strong>
-        Heavy Z3 constraint solving times out on complex control flow; not bundled here.
-      </div>
-      <div class="ref-card">
-        <strong>4. deepchecks + DataLeakage_Fall2023</strong>
-        <strong>Integrated:</strong> pre-split fits/stats, target-column groupby leakage, and batch permutation probes.
-      </div>
-      <div class="ref-card">
-        <strong>5. agentic-pbt (Hypothesis) · Integrated</strong>
-        Bounded deterministic Hypothesis PBT for minimal numerical counterexamples (read-only; no mutmut).
-      </div>
-      <div class="ref-card">
-        <strong>6. Semgrep MCP · Complementary</strong>
-        Large general SAST server; Layer 1 uses lightweight <code>ruff + basedpyright + AST</code> instead.
-      </div>
-      <div class="ref-card">
-        <strong>7. Qodo / PR-Agent · Integrated</strong>
-        Incremental <code>git_diff_only=True</code> audits, structured evidence slices, and verification questions.
-      </div>
-      <div class="ref-card">
-        <strong>8. torch.autograd.detect_anomaly</strong>
-        <strong>Integrated:</strong> zero overhead on healthy paths; enabled only after NaN/Inf is captured.
       </div>
     </div>
   </div>
 
   <div class="footer">
-    <span>Repository: github.com/walmfml88886666/PySci-Auditor ｜ License: MIT ｜ Tests: pytest (31 tests)</span>
-    <span>Security boundary: offline read-only bwrap + AST-imported sibling .py mounts; automatic static fallback when bwrap is absent; never edits user code.</span>
+    <span>Inspirations: <b>Ruff</b> &middot; <b>BasedPyright</b> &middot; <b>Hypothesis</b> &middot; <b>TrainCheck</b> &middot; <b>deepchecks</b> &middot; <b>PR-Agent</b> &middot; <b>jaxtyping + beartype</b></span>
+    <span>Sandbox: --unshare-all &middot; --clearenv &middot; AST-imported .py only &middot; Blocks .env / ~/.ssh / net</span>
   </div>
-
+</div>
 </body>
 </html>

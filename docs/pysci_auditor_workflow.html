@@ -1,266 +1,229 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PySci-Auditor v0.4.0 End-to-End Workflow</title>
+<meta charset="utf-8" />
 <style>
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    width: 1400px;
-    background: #f5f7fb;
-    font-family: "Inter", "DejaVu Sans", system-ui, -apple-system, sans-serif;
-    color: #122033;
-    padding: 24px 28px 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: #0f172a;
+    background: #ffffff;
   }
-  .top {
-    background: linear-gradient(125deg, #0f1f3d, #1e40af 62%, #0f766e);
-    color: #fff;
-    border-radius: 16px;
-    padding: 18px 26px;
-    margin-bottom: 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+  code, pre, .mono {
+    font-family: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   }
-  .top h1 { font-size: 25px; font-weight: 800; margin-bottom: 4px; }
-  .top p { font-size: 13.5px; color: #dbeafe; }
-  .pill-ro {
-    background: rgba(16,185,129,0.28);
-    border: 1px solid rgba(167,243,208,0.75);
-    padding: 7px 14px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 700;
-    white-space: nowrap;
+
+  html, body { width: 1240px; height: 470px; overflow: hidden; background: #ffffff; }
+  .canvas {
+    width: 1240px; height: 470px; padding: 24px 28px 20px;
+    background: linear-gradient(180deg, #fafbfc 0%, #f4f7f9 100%);
+    position: relative;
   }
-  .legend {
-    display: flex;
-    gap: 20px;
-    align-items: center;
-    background: #fff;
-    border: 1px solid #d5dfec;
-    border-radius: 10px;
-    padding: 8px 16px;
-    margin-bottom: 12px;
-    font-size: 12.2px;
-    color: #475569;
+  .header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;
   }
-  .sw { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
-  .card {
-    background: #fff;
-    border: 1px solid #d5dfec;
-    border-radius: 16px;
-    padding: 12px 10px 8px;
-    box-shadow: 0 4px 16px rgba(15, 31, 61, 0.05);
+  .title-wrap h1 { font-size: 20px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; }
+  .title-wrap p { font-size: 12.5px; color: #64748b; margin-top: 2px; }
+  .badge-ro {
+    background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+    border-radius: 999px; padding: 5px 12px; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.04em;
   }
-  svg { display: block; width: 100%; height: auto; }
+  .board {
+    background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 16px;
+    padding: 24px 20px 20px; height: 324px; position: relative;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  }
+  .plugin-frame {
+    position: absolute; left: 196px; top: 14px; width: 738px; height: 246px;
+    border: 1.5px dashed #14b8a6; border-radius: 14px; background: rgba(240, 253, 250, 0.35);
+  }
+  .plugin-label {
+    position: absolute; left: 14px; top: -10px; background: #0f766e; color: #ffffff;
+    font-size: 10px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+    letter-spacing: 0.03em;
+  }
+  .flow {
+    display: flex; align-items: center; justify-content: space-between; height: 222px; position: relative; z-index: 2;
+  }
+  .col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .node {
+    border-radius: 12px; padding: 12px 13px; text-align: center;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  }
+  .node .step { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; opacity: 0.8; }
+  .node h3 { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .node p { font-size: 10.8px; line-height: 1.38; color: #475569; }
+  .node-user {
+    width: 148px; background: #f8fafc; border: 1.5px solid #cbd5e1; color: #0f172a;
+  }
+  .node-dispatch {
+    width: 138px; background: #eff6ff; border: 1.5px solid #93c5fd; color: #1e3a8a;
+  }
+  .stack { display: flex; flex-direction: column; gap: 11px; width: 220px; }
+  .node-l1 {
+    background: #eef2ff; border: 1.5px solid #a5b4fc; color: #312e81; padding: 10px 12px;
+  }
+  .node-l2a {
+    background: #ecfdf5; border: 1.5px solid #6ee7b7; color: #064e3b; padding: 10px 12px;
+  }
+  .node-l2b {
+    background: #fffbeb; border: 1.5px solid #fcd34d; color: #78350f; padding: 10px 12px;
+  }
+  .node-fuse {
+    width: 162px; background: #f0fdfa; border: 1.5px solid #2dd4bf; color: #134e4a;
+  }
+  .node-llm {
+    width: 184px; background: #f5f3ff; border: 1.5px solid #c4b5fd; color: #4c1d95;
+  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; }
+  .chip {
+    font-size: 9.5px; font-weight: 600; padding: 2px 6px; border-radius: 5px;
+    background: rgba(255,255,255,0.85); border: 1px solid rgba(15,23,42,0.1);
+  }
+  .arrow-svg { flex: 0 0 auto; }
+  .feedback-bar {
+    position: absolute; left: 196px; right: 20px; bottom: 16px; height: 42px;
+    background: #f8fafc; border: 1.2px dashed #94a3b8; border-radius: 10px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+    font-size: 11px; color: #475569;
+  }
+  .feedback-bar strong { color: #0f172a; }
+  .fb-left { display: flex; align-items: center; gap: 8px; }
+  .fb-pill {
+    background: #ede9fe; color: #5b21b6; font-weight: 700; font-size: 10px;
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 12px; font-size: 11px; color: #64748b;
+  }
+  .legend { display: flex; gap: 14px; align-items: center; }
+  .leg { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
 </style>
 </head>
 <body>
-  <div class="top">
-    <div>
-      <h1>PySci-Auditor v0.4.0 · End-to-End Read-Only Audit Workflow</h1>
-      <p>Follow top-to-bottom: User Request → Host LLM Gate → Two-Layer Parallel Read-Only Scan → Fusion &amp; Triage Packet → LLM Verification → User Report</p>
+<div class="canvas">
+  <div class="header">
+    <div class="title-wrap">
+      <h1>PySci-Auditor — Read-Only Audit Workflow</h1>
+      <p>From target Python file or git diff to verified evidence in five deterministic steps</p>
     </div>
-    <div class="pill-ro">STRICTLY READ-ONLY · ZERO EDITS</div>
+    <div class="badge-ro">STRICTLY READ-ONLY &middot; ZERO CODE EDITS</div>
   </div>
 
-  <div class="legend">
-    <span><i class="sw" style="background:#dcfce7;border:1.5px solid #16a34a;"></i>User</span>
-    <span><i class="sw" style="background:#ede9fe;border:1.5px solid #7c3aed;"></i>Host LLM (Independent Verifier)</span>
-    <span><i class="sw" style="background:#dbeafe;border:1.5px solid #2563eb;"></i>Layer 1 (General Static/Type/Security)</span>
-    <span><i class="sw" style="background:#ccfbf1;border:1.5px solid #0f766e;"></i>Layer 2A (Scientific Static AST)</span>
-    <span><i class="sw" style="background:#fef3c7;border:1.5px solid #d97706;"></i>Layer 2B (bwrap Dynamic Probes)</span>
-    <span><i class="sw" style="background:#f1f5f9;border:1.5px dashed #64748b;"></i>Outside Plugin Scope</span>
+  <div class="board">
+    <div class="plugin-frame">
+      <div class="plugin-label">MCP Server &middot; pysci-auditor-mcp (Read-Only)</div>
+    </div>
+
+    <div class="flow">
+      <!-- Step 1 -->
+      <div class="node node-user">
+        <div class="step">1 &middot; Input</div>
+        <h3>Target Code</h3>
+        <p>Single <code>.py</code>, repo dir, or <code>git_diff_only</code></p>
+        <div class="chip-row">
+          <span class="chip">auto sandbox</span>
+        </div>
+      </div>
+
+      <svg class="arrow-svg" width="38" height="24" viewBox="0 0 38 24">
+        <line x1="2" y1="12" x2="30" y2="12" stroke="#64748b" stroke-width="2" />
+        <polygon points="30,7 37,12 30,17" fill="#64748b" />
+      </svg>
+
+      <!-- Step 2 -->
+      <div class="node node-dispatch">
+        <div class="step">2 &middot; Dispatch</div>
+        <h3>File Discovery</h3>
+        <p>Skip <code>.venv</code> &amp; tests;<br/>check <code>bwrap</code> status</p>
+        <div class="chip-row">
+          <span class="chip">max 12 dyn files</span>
+        </div>
+      </div>
+
+      <!-- Fan-out arrows -->
+      <svg class="arrow-svg" width="44" height="190" viewBox="0 0 44 190">
+        <path d="M 2 95 C 18 95, 16 31, 34 31" fill="none" stroke="#6366f1" stroke-width="2" />
+        <polygon points="33,26 41,31 33,36" fill="#6366f1" />
+        <path d="M 2 95 L 34 95" fill="none" stroke="#10b981" stroke-width="2" />
+        <polygon points="33,90 41,95 33,100" fill="#10b981" />
+        <path d="M 2 95 C 18 95, 16 159, 34 159" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3" />
+        <polygon points="33,154 41,159 33,164" fill="#f59e0b" />
+      </svg>
+
+      <!-- Step 3: Parallel checks -->
+      <div class="stack">
+        <div class="node node-l1">
+          <h3>Layer 1 &middot; General Python</h3>
+          <p><code>ruff --no-fix</code> &middot; <code>basedpyright</code> &middot; AST<br/>Collapses noisy rules (&gt;5 &rarr; 3)</p>
+        </div>
+        <div class="node node-l2a">
+          <h3>Layer 2A &middot; Silent-Bug AST</h3>
+          <p>6 lineages: leakage, RNG, autograd,<br/>broadcast, numerics, sim contracts</p>
+        </div>
+        <div class="node node-l2b">
+          <h3>Layer 2B &middot; bwrap Sandbox</h3>
+          <p>Offline RO &middot; AST-only mounts &middot; 15s<br/>8 probes (Hypothesis, grad, quat)</p>
+        </div>
+      </div>
+
+      <!-- Fan-in arrows -->
+      <svg class="arrow-svg" width="44" height="190" viewBox="0 0 44 190">
+        <path d="M 2 31 C 22 31, 18 95, 34 95" fill="none" stroke="#6366f1" stroke-width="2" />
+        <path d="M 2 95 L 34 95" fill="none" stroke="#10b981" stroke-width="2" />
+        <path d="M 2 159 C 22 159, 18 95, 34 95" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3" />
+        <polygon points="33,90 41,95 33,100" fill="#0d9488" />
+      </svg>
+
+      <!-- Step 4 -->
+      <div class="node node-fuse">
+        <div class="step">4 &middot; Fuse</div>
+        <h3>Triage Packet</h3>
+        <p>Dedup &amp; upgrade<br/><code>hybrid / confirmed</code><br/>Suppress known <code>M-</code></p>
+        <div class="chip-row">
+          <span class="chip">&plusmn;5-line slices</span>
+        </div>
+      </div>
+
+      <svg class="arrow-svg" width="38" height="24" viewBox="0 0 38 24">
+        <line x1="2" y1="12" x2="30" y2="12" stroke="#7c3aed" stroke-width="2" />
+        <polygon points="30,7 37,12 30,17" fill="#7c3aed" />
+      </svg>
+
+      <!-- Step 5 -->
+      <div class="node node-llm">
+        <div class="step">5 &middot; Verify</div>
+        <h3>Host LLM Report</h3>
+        <p>Labels each finding:<br/><b>Confirmed</b> / <b>FP</b> / <b>Context</b><br/>+ 5 blind-spot checks</p>
+        <div class="chip-row">
+          <span class="chip">User decides edits</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="feedback-bar">
+      <div class="fb-left">
+        <span class="fb-pill">OPTIONAL LOOP</span>
+        <span><strong>record_triage_feedback()</strong> &rarr; stores <code>M+</code> real / <code>M-</code> false-positive fingerprints in plugin-owned <code>auditor_ledger.db</code></span>
+      </div>
+      <span class="mono" style="font-size:10px;color:#64748b;">consolidate_auditor_auto_dream() &lt; 25 KB</span>
+    </div>
   </div>
 
-  <div class="card">
-    <svg viewBox="0 0 1320 1435" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-          <path d="M0,1 L9,5 L0,9 z" fill="#334155"/>
-        </marker>
-        <marker id="arrPurple" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-          <path d="M0,1 L9,5 L0,9 z" fill="#7c3aed"/>
-        </marker>
-        <marker id="arrAmber" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-          <path d="M0,1 L9,5 L0,9 z" fill="#d97706"/>
-        </marker>
-        <marker id="arrTeal" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-          <path d="M0,1 L9,5 L0,9 z" fill="#0f766e"/>
-        </marker>
-        <marker id="arrGray" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-          <path d="M0,1 L9,5 L0,9 z" fill="#64748b"/>
-        </marker>
-      </defs>
-
-      <!-- Plugin Internal Boundary -->
-      <rect x="35" y="252" width="1025" height="716" rx="18" fill="#f8fbff" stroke="#2563eb" stroke-width="2" stroke-dasharray="10,6"/>
-      <rect x="52" y="236" width="420" height="30" rx="8" fill="#2563eb"/>
-      <text x="262" y="256" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800">PySci-Auditor Internal Execution (MCP · Read-Only)</text>
-
-      <!-- Optional Triage Feedback Loop -->
-      <rect x="1088" y="750" width="210" height="295" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8" stroke-dasharray="6,4"/>
-      <text x="1193" y="778" text-anchor="middle" fill="#15803d" font-size="13.5" font-weight="800">Optional Feedback Loop</text>
-      <rect x="1108" y="798" width="170" height="66" rx="10" fill="#fff" stroke="#16a34a" stroke-width="1.5"/>
-      <text x="1193" y="822" text-anchor="middle" fill="#14532d" font-size="12.2" font-weight="700">record_triage_feedback</text>
-      <text x="1193" y="841" text-anchor="middle" fill="#475569" font-size="11">After LLM/user verdict:</text>
-      <text x="1193" y="856" text-anchor="middle" fill="#475569" font-size="11">M+ real / M- false positive</text>
-
-      <rect x="1108" y="892" width="170" height="62" rx="10" fill="#fff" stroke="#16a34a" stroke-width="1.5"/>
-      <text x="1193" y="916" text-anchor="middle" fill="#14532d" font-size="12.5" font-weight="700">auditor_ledger.db</text>
-      <text x="1193" y="935" text-anchor="middle" fill="#475569" font-size="11">Plugin-owned SQLite DB</text>
-      <text x="1193" y="949" text-anchor="middle" fill="#475569" font-size="10.8">(Auto Dream &lt; 25 KB)</text>
-
-      <rect x="1108" y="976" width="170" height="50" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-      <text x="1193" y="998" text-anchor="middle" fill="#14532d" font-size="11.8" font-weight="700">Load M- Fingerprints</text>
-      <text x="1193" y="1014" text-anchor="middle" fill="#166534" font-size="10.8">Suppress known noise</text>
-
-      <!-- START -->
-      <rect x="345" y="18" width="405" height="64" rx="32" fill="#dcfce7" stroke="#16a34a" stroke-width="2.2"/>
-      <text x="547" y="44" text-anchor="middle" fill="#14532d" font-size="14.5" font-weight="800">START · User Requests Python Audit</text>
-      <text x="547" y="65" text-anchor="middle" fill="#166534" font-size="12">Provide a .py file or repo path (default: auto bwrap sandbox)</text>
-
-      <!-- Step 1: Host LLM Dispatch -->
-      <line x1="547" y1="82" x2="547" y2="112" stroke="#334155" stroke-width="2.4" marker-end="url(#arr)"/>
-      <rect x="175" y="116" width="744" height="90" rx="14" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
-      <text x="547" y="143" text-anchor="middle" fill="#4c1d95" font-size="15" font-weight="800">1. Host LLM · Dispatch &amp; Safety Gate</text>
-      <text x="547" y="166" text-anchor="middle" fill="#5b21b6" font-size="11.8">MCP call: <tspan font-family="monospace" font-weight="700">run_full_python_audit(target_path, run_dynamic_probe, git_diff_only)</tspan></text>
-      <text x="547" y="188" text-anchor="middle" fill="#475569" font-size="11.8">Default run_dynamic_probe=&quot;auto&quot;: offline read-only bwrap when available; static-only otherwise</text>
-
-      <!-- Step 1 -> File filter -->
-      <line x1="547" y1="206" x2="547" y2="286" stroke="#7c3aed" stroke-width="2.6" marker-end="url(#arrPurple)"/>
-      <rect x="454" y="220" width="186" height="22" rx="11" fill="#fff" stroke="#7c3aed" stroke-width="1.2"/>
-      <text x="547" y="235" text-anchor="middle" fill="#6d28d9" font-size="11" font-weight="700">MCP stdio / HTTP request</text>
-
-      <!-- Step 2: File filter diamond -->
-      <polygon points="547,290 735,332 547,374 359,332" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
-      <text x="547" y="328" text-anchor="middle" fill="#0c4a6e" font-size="13" font-weight="800">2. git_diff_only == True?</text>
-      <text x="547" y="346" text-anchor="middle" fill="#0369a1" font-size="11">(Inspired by PR-Agent / Qodo)</text>
-
-      <!-- Left: Yes -->
-      <line x1="359" y1="332" x2="225" y2="332" stroke="#334155" stroke-width="2"/>
-      <line x1="225" y1="332" x2="225" y2="386" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
-      <text x="292" y="324" text-anchor="middle" fill="#0f766e" font-size="12" font-weight="800">Yes</text>
-      <rect x="95" y="390" width="260" height="46" rx="10" fill="#fff" stroke="#0284c7" stroke-width="1.6"/>
-      <text x="225" y="410" text-anchor="middle" fill="#0c4a6e" font-size="12" font-weight="700">Collect Git-changed .py files</text>
-      <text x="225" y="426" text-anchor="middle" fill="#64748b" font-size="11">Returns empty report if clean</text>
-
-      <!-- Right: No -->
-      <line x1="735" y1="332" x2="865" y2="332" stroke="#334155" stroke-width="2"/>
-      <line x1="865" y1="332" x2="865" y2="386" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
-      <text x="800" y="324" text-anchor="middle" fill="#334155" font-size="12" font-weight="800">No (Default)</text>
-      <rect x="735" y="390" width="260" height="46" rx="10" fill="#fff" stroke="#0284c7" stroke-width="1.6"/>
-      <text x="865" y="410" text-anchor="middle" fill="#0c4a6e" font-size="12" font-weight="700">Collect non-test .py sources</text>
-      <text x="865" y="426" text-anchor="middle" fill="#64748b" font-size="11">Skips .venv / .git / __pycache__</text>
-
-      <!-- Fan-out bar -->
-      <line x1="225" y1="436" x2="225" y2="462" stroke="#334155" stroke-width="2"/>
-      <line x1="865" y1="436" x2="865" y2="462" stroke="#334155" stroke-width="2"/>
-      <line x1="225" y1="462" x2="865" y2="462" stroke="#334155" stroke-width="2.4"/>
-      <rect x="422" y="449" width="250" height="24" rx="12" fill="#1e293b"/>
-      <text x="547" y="465" text-anchor="middle" fill="#fff" font-size="11.8" font-weight="700">3. Two-Layer Read-Only Checks</text>
-
-      <line x1="265" y1="462" x2="265" y2="500" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arr)"/>
-      <line x1="785" y1="462" x2="785" y2="500" stroke="#0f766e" stroke-width="2.4" marker-end="url(#arrTeal)"/>
-
-      <!-- Left: Layer 1 -->
-      <rect x="70" y="504" width="390" height="248" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-      <text x="265" y="532" text-anchor="middle" fill="#1e3a8a" font-size="14.5" font-weight="800">Layer 1 · General Python (Zero Execution)</text>
-      <text x="265" y="551" text-anchor="middle" fill="#1d4ed8" font-size="11.3">audit_python_general · Never passes --fix</text>
-      <rect x="92" y="566" width="346" height="48" rx="8" fill="#fff" stroke="#60a5fa" stroke-width="1.3"/>
-      <text x="265" y="586" text-anchor="middle" fill="#1e3a8a" font-size="12.5" font-weight="700">ruff check --no-fix (JSON)</text>
-      <text x="265" y="604" text-anchor="middle" fill="#475569" font-size="11">Syntax · Undefined · Bugbear · Security · NumPy</text>
-
-      <rect x="92" y="624" width="346" height="48" rx="8" fill="#fff" stroke="#60a5fa" stroke-width="1.3"/>
-      <text x="265" y="644" text-anchor="middle" fill="#1e3a8a" font-size="12.5" font-weight="700">basedpyright --outputjson</text>
-      <text x="265" y="662" text-anchor="middle" fill="#475569" font-size="10.9">Types / attrs / unbound / None (MissingImports → low)</text>
-
-      <rect x="92" y="682" width="346" height="48" rx="8" fill="#fff" stroke="#60a5fa" stroke-width="1.3"/>
-      <text x="265" y="702" text-anchor="middle" fill="#1e3a8a" font-size="12.5" font-weight="700">Built-in AST Fallback + Noise Collapse</text>
-      <text x="265" y="720" text-anchor="middle" fill="#475569" font-size="10.9">Bare except · mutable defaults · secrets · &gt;5 → 3 samples</text>
-
-      <!-- Right: Layer 2A -->
-      <rect x="520" y="504" width="520" height="122" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
-      <text x="780" y="531" text-anchor="middle" fill="#115e59" font-size="14.5" font-weight="800">Layer 2A · Scientific Silent-Bug AST (Zero Execution)</text>
-      <text x="780" y="550" text-anchor="middle" fill="#0f766e" font-size="11.2">static_ast · 6 Lineages (DataLeakage + TrainCheck + jaxtyping)</text>
-      <text x="780" y="575" text-anchor="middle" fill="#134e4a" font-size="11.4">1. Data leakage (pre-split fit/stats, target enc) · 2. RNG / DataLoader</text>
-      <text x="780" y="595" text-anchor="middle" fill="#134e4a" font-size="11.4">3. Autograd / clip order / eval() tracking (exempts log .item &amp; dict +=)</text>
-      <text x="780" y="615" text-anchor="middle" fill="#134e4a" font-size="11.4">4. Broadcast / @jaxtyped · 5. Numerics · 6. Multi-engine sim (xyzw/wxyz/dt)</text>
-
-      <!-- bwrap decision diamond -->
-      <line x1="780" y1="626" x2="780" y2="656" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrTeal)"/>
-      <polygon points="780,660 950,697 780,734 610,697" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-      <text x="780" y="693" text-anchor="middle" fill="#92400e" font-size="12.2" font-weight="800">bwrap usable? (auto)</text>
-      <text x="780" y="710" text-anchor="middle" fill="#b45309" font-size="10.8">or explicit user override</text>
-
-      <line x1="780" y1="734" x2="780" y2="764" stroke="#d97706" stroke-width="2.2" marker-end="url(#arrAmber)"/>
-      <text x="800" y="753" fill="#b45309" font-size="11.2" font-weight="800">Yes (sandboxed)</text>
-
-      <rect x="520" y="768" width="520" height="86" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-      <text x="780" y="791" text-anchor="middle" fill="#92400e" font-size="13" font-weight="800">Layer 2B · bwrap Hard Sandbox worker.py (Offline · RO · 15s)</text>
-      <text x="780" y="812" text-anchor="middle" fill="#78350f" font-size="11">Least-privilege AST-imported sibling .py mounts · blocks .env / ~/.ssh / net</text>
-      <text x="780" y="831" text-anchor="middle" fill="#78350f" font-size="11">8 micro-probes: Hypothesis / jaxtyping / permutation / quat / grad / hooks</text>
-
-      <!-- Fallback skip path -->
-      <path d="M 610,697 L 495,697 L 495,878" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrGray)"/>
-      <text x="553" y="688" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700">No bwrap</text>
-      <text x="553" y="712" text-anchor="middle" fill="#64748b" font-size="10.2">disabled</text>
-
-      <!-- Converge to Fusion -->
-      <path d="M 265,752 L 265,914 L 306,914" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arr)"/>
-      <path d="M 780,854 L 780,905 L 764,905" fill="none" stroke="#d97706" stroke-width="2.4" marker-end="url(#arrAmber)"/>
-
-      <!-- Step 4: Fusion -->
-      <rect x="310" y="882" width="450" height="68" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.2"/>
-      <text x="535" y="906" text-anchor="middle" fill="#312e81" font-size="13.8" font-weight="800">4. Cross-Layer Fusion · Dedup · M- Suppression</text>
-      <text x="535" y="927" text-anchor="middle" fill="#3730a3" font-size="11.2">Static + dynamic → hybrid/confirmed · NPY002+RNG dedup · ±5-line slices</text>
-      <text x="535" y="943" text-anchor="middle" fill="#4338ca" font-size="10.8">Builds <tspan font-family="monospace" font-weight="700">llm_triage_packet</tspan> (verify prompts + 5 semantic blind spots)</text>
-
-      <!-- M- feedback line -->
-      <path d="M 1108,1001 L 1072,1001 L 1072,934 L 764,934" fill="none" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arr)"/>
-      <text x="915" y="951" text-anchor="middle" fill="#15803d" font-size="10.8" font-weight="700">Suppress M- fingerprints</text>
-
-      <!-- Return JSON -->
-      <line x1="535" y1="950" x2="535" y2="1010" stroke="#4f46e5" stroke-width="2.8" marker-end="url(#arrPurple)"/>
-      <rect x="394" y="972" width="282" height="24" rx="12" fill="#fff" stroke="#4f46e5" stroke-width="1.3"/>
-      <text x="535" y="988" text-anchor="middle" fill="#4338ca" font-size="11" font-weight="700">Read-only JSON report + checklist</text>
-
-      <!-- Step 5: Host LLM Triage -->
-      <rect x="175" y="1014" width="720" height="98" rx="14" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.2"/>
-      <text x="535" y="1042" text-anchor="middle" fill="#4c1d95" font-size="15" font-weight="800">5. Host LLM · Independent Triage &amp; Semantic Review</text>
-      <text x="535" y="1066" text-anchor="middle" fill="#5b21b6" font-size="12">Inspect context_slice + cross-file callers → Label: <tspan font-weight="800">[Confirmed / False Positive / Needs Context]</tspan></text>
-      <text x="535" y="1089" text-anchor="middle" fill="#475569" font-size="11.5">Check 5 blind spots: paper equations · units/frames · data shift · async/GPU · isolated env imports</text>
-
-      <!-- Step 6: User Report -->
-      <line x1="535" y1="1112" x2="535" y2="1152" stroke="#7c3aed" stroke-width="2.6" marker-end="url(#arr)"/>
-      <rect x="205" y="1156" width="660" height="86" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2.2"/>
-      <text x="535" y="1183" text-anchor="middle" fill="#14532d" font-size="14.8" font-weight="800">6. Report Verified Findings &amp; Coverage Boundaries</text>
-      <text x="535" y="1206" text-anchor="middle" fill="#166534" font-size="11.8">Rank confirmed bugs with evidence; disclose filtered false positives &amp; engine/dynamic status</text>
-      <text x="535" y="1227" text-anchor="middle" fill="#15803d" font-size="11.8" font-weight="700">✓ PySci-Auditor read-only audit round ends here</text>
-
-      <!-- Feedback branch -->
-      <path d="M 865,1199 L 1072,1199 L 1072,831 L 1104,831" fill="none" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arr)"/>
-      <rect x="900" y="1185" width="160" height="26" rx="8" fill="#fff" stroke="#16a34a" stroke-width="1.2"/>
-      <text x="980" y="1202" text-anchor="middle" fill="#15803d" font-size="10.8" font-weight="700">Optional: record verdict</text>
-
-      <line x1="1193" y1="864" x2="1193" y2="888" stroke="#16a34a" stroke-width="2" marker-end="url(#arr)"/>
-      <line x1="1193" y1="954" x2="1193" y2="972" stroke="#16a34a" stroke-width="2" marker-end="url(#arr)"/>
-
-      <!-- Hard decoupling line -->
-      <line x1="535" y1="1242" x2="535" y2="1308" stroke="#64748b" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrGray)"/>
-      <line x1="80" y1="1276" x2="1240" y2="1276" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8,6"/>
-      <rect x="495" y="1264" width="330" height="24" rx="12" fill="#64748b"/>
-      <text x="660" y="1280" text-anchor="middle" fill="#fff" font-size="11.2" font-weight="800">COMPLETELY DECOUPLED FROM PYSCI-AUDITOR</text>
-
-      <rect x="240" y="1312" width="590" height="72" rx="14" fill="#f1f5f9" stroke="#64748b" stroke-width="2" stroke-dasharray="8,5"/>
-      <text x="535" y="1340" text-anchor="middle" fill="#334155" font-size="14.5" font-weight="800">END · Subsequent Code Edits (User + Host LLM Only)</text>
-      <text x="535" y="1364" text-anchor="middle" fill="#64748b" font-size="12">Whether and how to edit code is decided strictly outside PySci-Auditor.</text>
-
-      <text x="48" y="1416" fill="#64748b" font-size="11.2">Companion tools: check_scientific_runtime() (ruff / basedpyright / bwrap / torch / mujoco smoke test) · consolidate_auditor_auto_dream().</text>
-      <text x="1288" y="1416" text-anchor="end" fill="#64748b" font-size="11.2">PySci-Auditor v0.4.0 · MIT License · github.com/walmfml88886666/PySci-Auditor</text>
-    </svg>
+  <div class="footer">
+    <div class="legend">
+      <span class="leg"><span class="dot" style="background:#a5b4fc;"></span>Layer 1 (Zero exec)</span>
+      <span class="leg"><span class="dot" style="background:#6ee7b7;"></span>Layer 2A AST (Zero exec)</span>
+      <span class="leg"><span class="dot" style="background:#fcd34d;"></span>Layer 2B bwrap (auto fallback to disabled)</span>
+      <span class="leg"><span class="dot" style="background:#c4b5fd;"></span>Independent Host LLM</span>
+    </div>
+    <span>PySci-Auditor v0.4.0 &middot; MIT License</span>
   </div>
+</div>
 </body>
 </html>

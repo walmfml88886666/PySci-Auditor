@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: #0f172a;
+    background: #ffffff;
+  }
+  code, pre, .mono {
+    font-family: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+
+  html, body { width: 1220px; height: 560px; overflow: hidden; background: #ffffff; }
+  .wrap {
+    width: 1220px; height: 560px; padding: 24px 28px;
+    background: linear-gradient(135deg, #f1f5f9 0%, #eef2ff 50%, #f0fdfa 100%);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .head h2 { font-size: 18px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; }
+  .head span { font-size: 11.5px; color: #475569; }
+  .split { display: grid; grid-template-columns: 1.02fr 1.18fr; gap: 18px; flex: 1; }
+  /* Left code panel */
+  .code-panel {
+    background: #131426; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16); border: 1px solid #312e81;
+    display: flex; flex-direction: column;
+  }
+  .cp-head {
+    padding: 9px 14px; background: #1e1b4b; border-bottom: 1px solid #312e81;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: #c7d2fe; font-weight: 600;
+  }
+  .cp-pill { background: #312e81; color: #a5b4fc; padding: 2px 8px; border-radius: 999px; font-size: 9.8px; }
+  .code-lines { padding: 16px 0; font-size: 11.6px; line-height: 1.82; color: #cbd5e1; flex: 1; }
+  .ln { display: flex; padding: 0 14px; }
+  .ln-num { width: 28px; color: #64748b; user-select: none; flex: 0 0 28px; }
+  .ln-code { white-space: pre; flex: 1; }
+  .hl-red { background: rgba(244, 63, 94, 0.22); border-left: 3px solid #fb7185; padding-left: 11px; }
+  .hl-amber { background: rgba(245, 158, 11, 0.18); border-left: 3px solid #fbbf24; padding-left: 11px; }
+  .hl-purple { background: rgba(168, 85, 247, 0.22); border-left: 3px solid #c084fc; padding-left: 11px; }
+  .kw { color: #c084fc; }
+  .fn { color: #67e8f9; }
+  .cm { color: #64748b; font-style: italic; }
+  .st { color: #86efac; }
+  .num { color: #fcd34d; }
+  /* Right triage cards */
+  .triage-panel {
+    background: #ffffff; border-radius: 14px; border: 1.5px solid #e2e8f0;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06); padding: 15px 17px;
+    display: flex; flex-direction: column; gap: 11px; justify-content: space-between;
+  }
+  .tp-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;
+  }
+  .tp-head strong { font-size: 13px; color: #0f172a; }
+  .tp-stats { display: flex; gap: 6px; }
+  .stat { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .s-hi { background: #ffe4e6; color: #be123c; }
+  .s-md { background: #fef3c7; color: #b45309; }
+  .s-ok { background: #ecfdf5; color: #047857; }
+  .card {
+    border: 1.2px solid #e2e8f0; border-radius: 10px; padding: 11px 13px;
+    border-left: 4px solid; background: #fcfdff; flex: 1;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .c-conf { border-left-color: #e11d48; }
+  .c-llm { border-left-color: #9333ea; }
+  .c-rng { border-left-color: #d97706; }
+  .c-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+  .c-rule { font-size: 11.4px; font-weight: 700; color: #0f172a; }
+  .c-loc { font-size: 10px; color: #64748b; }
+  .c-badge {
+    font-size: 9.2px; font-weight: 700; padding: 1.5px 6px; border-radius: 5px;
+    text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .b-conf { background: #ffe4e6; color: #be123c; }
+  .b-llm { background: #f3e8ff; color: #6b21a8; }
+  .b-rng { background: #fef3c7; color: #92400e; }
+  .c-ev {
+    font-size: 10.3px; color: #334155; margin-bottom: 4px;
+    background: #f1f5f9; border-radius: 5px; padding: 3px 7px; display: inline-block;
+  }
+  .c-q { font-size: 10.2px; color: #475569; line-height: 1.38; }
+  .c-q b { color: #0f766e; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h2>What the Host LLM Receives: Highlighted Slices &amp; Triage Packet</h2>
+    <span>Real output from <code>run_full_python_audit("examples/bad_sci.py", run_dynamic_probe="auto")</code></span>
+  </div>
+  <div class="split">
+    <!-- Left Code Panel -->
+    <div class="code-panel">
+      <div class="cp-head mono">
+        <span>examples/bad_sci.py</span>
+        <span class="cp-pill">READ-ONLY &middot; 25 LINES</span>
+      </div>
+      <div class="code-lines mono">
+        <div class="ln"><span class="ln-num">1</span><span class="ln-code"><span class="st">&quot;&quot;&quot;Minimal scientific silent-bug demo.&quot;&quot;&quot;</span></span></div>
+        <div class="ln"><span class="ln-num">3</span><span class="ln-code"><span class="kw">import</span> numpy <span class="kw">as</span> np</span></div>
+        <div class="ln"><span class="ln-num">5</span><span class="ln-code"></span></div>
+        <div class="ln"><span class="ln-num">6</span><span class="ln-code"><span class="kw">def</span> <span class="fn">log_prob_metric</span>(probs):</span></div>
+        <div class="ln hl-red"><span class="ln-num">8</span><span class="ln-code">    <span class="kw">return</span> np.log(probs)  <span class="cm"># zero &rarr; -inf</span></span></div>
+        <div class="ln"><span class="ln-num">10</span><span class="ln-code"></span></div>
+        <div class="ln"><span class="ln-num">11</span><span class="ln-code"><span class="kw">def</span> <span class="fn">mse_loss</span>(pred, target):</span></div>
+        <div class="ln hl-red"><span class="ln-num">13</span><span class="ln-code">    diff = pred - target  <span class="cm"># (3,1)-(3,)&rarr;(3,3)</span></span></div>
+        <div class="ln"><span class="ln-num">14</span><span class="ln-code">    <span class="kw">return</span> diff ** <span class="num">2</span></span></div>
+        <div class="ln"><span class="ln-num">16</span><span class="ln-code"></span></div>
+        <div class="ln"><span class="ln-num">17</span><span class="ln-code"><span class="kw">def</span> <span class="fn">leaky_pipeline</span>(X, y, scaler, train_test_split):</span></div>
+        <div class="ln hl-purple"><span class="ln-num">19</span><span class="ln-code">    X_scaled = scaler.fit_transform(X)</span></div>
+        <div class="ln hl-purple"><span class="ln-num">20</span><span class="ln-code">    <span class="kw">return</span> train_test_split(X_scaled, y, test_size=<span class="num">0.2</span>)</span></div>
+        <div class="ln"><span class="ln-num">22</span><span class="ln-code"></span></div>
+        <div class="ln"><span class="ln-num">23</span><span class="ln-code"><span class="kw">def</span> <span class="fn">sample_noise</span>():</span></div>
+        <div class="ln hl-amber"><span class="ln-num">25</span><span class="ln-code">    <span class="kw">return</span> np.random.randn(<span class="num">4</span>, <span class="num">4</span>)</span></div>
+      </div>
+    </div>
+
+    <!-- Right Findings Panel -->
+    <div class="triage-panel">
+      <div class="tp-head">
+        <strong>4 Matching Findings &middot; <code>llm_triage_packet</code></strong>
+        <div class="tp-stats">
+          <span class="stat s-hi">3 High</span>
+          <span class="stat s-md">1 Medium</span>
+          <span class="stat s-ok">bwrap OK</span>
+        </div>
+      </div>
+
+      <div class="card c-conf">
+        <div class="c-top">
+          <span><span class="c-rule mono">SCI_NUMERICAL_INSTABILITY</span> <span class="c-loc">L6 &middot; log_prob_metric</span></span>
+          <span class="c-badge b-conf">hybrid &middot; confirmed</span>
+        </div>
+        <div class="c-ev mono">has_inf=true &middot; counterexample=[0.0, 0.0] (Hypothesis)</div>
+        <div class="c-q"><b>Verify:</b> Can real probabilities reach 0 or negative? Downgrade only if upstream bounds guarantee positivity.</div>
+      </div>
+
+      <div class="card c-conf">
+        <div class="c-top">
+          <span><span class="c-rule mono">SCI_BROADCAST_REDUCTION</span> <span class="c-loc">L11 &middot; mse_loss</span></span>
+          <span class="c-badge b-conf">hybrid &middot; confirmed</span>
+        </div>
+        <div class="c-ev mono">pred=[3, 1] &minus; target=[3] &rarr; out=[3, 3]</div>
+        <div class="c-q"><b>Verify:</b> Confirm runtime tensor shapes so silent 1D/2D broadcasting cannot corrupt loss scaling.</div>
+      </div>
+
+      <div class="card c-llm">
+        <div class="c-top">
+          <span><span class="c-rule mono">SCI_DATA_LEAKAGE</span> <span class="c-loc">L19 &middot; leaky_pipeline</span></span>
+          <span class="c-badge b-llm">static_ast &middot; needs llm</span>
+        </div>
+        <div class="c-ev mono">fit_line=19 &lt; split_line=20</div>
+        <div class="c-q"><b>Verify:</b> Trace upstream flow — does <code>fit_transform</code> touch validation/test rows? Mark FP if train-only.</div>
+      </div>
+
+      <div class="card c-rng">
+        <div class="c-top">
+          <span><span class="c-rule mono">SCI_RNG_CONTAMINATION</span> <span class="c-loc">L25 &middot; sample_noise</span></span>
+          <span class="c-badge b-rng">fused: ast + ruff NPY002</span>
+        </div>
+        <div class="c-ev mono">random_calls=1 (global NumPy RNG)</div>
+        <div class="c-q"><b>Verify:</b> Check if entry point seeds NumPy globally or if isolated <code>default_rng(seed)</code> is required.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
