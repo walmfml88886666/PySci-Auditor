@@ -94,9 +94,9 @@ Host configuration templates: [Codex CLI](examples/host_configs/codex_mcp_snippe
 | Tool | Scope | Executes Target? | Purpose |
 | :--- | :--- | :---: | :--- |
 | `check_scientific_runtime` | Env | No | Reports `ok` / `missing` / `timeout` / `failed` per engine |
-| `audit_python_general` | Layer 1 | No | `ruff --no-fix`, `basedpyright`, built-in AST & noise collapse |
-| `audit_silent_bugs` | Layer 2 | `auto` (`bwrap`) | 6 static AST lineages + 8 sandboxed micro-probes |
-| `run_full_python_audit` | L1 + L2 | `auto` (`bwrap`) | Fused audit, `M-` suppression, `git_diff_only`, `llm_triage_packet` |
+| `audit_python_general` | Layer&nbsp;1 | No | `ruff --no-fix`, `basedpyright`, built-in AST & noise collapse |
+| `audit_silent_bugs` | Layer&nbsp;2 | `auto`&nbsp;(`bwrap`) | 6 static AST lineages + 8 sandboxed micro-probes |
+| `run_full_python_audit` | L1&nbsp;+&nbsp;L2 | `auto`&nbsp;(`bwrap`) | Fused audit, `M-` suppression, `git_diff_only`, `llm_triage_packet` |
 | `record_triage_feedback` | DB | No | Stores verified `M+` / `M-` fingerprints in plugin SQLite DB |
 | `consolidate_auditor_auto_dream` | Index | No | Compacts feedback DB into `<25 KB` `data/MEMORY.md` |
 
