@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: #0f172a;
+    background: #ffffff;
+  }
+  code, pre, .mono {
+    font-family: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+
+  html, body { width: 1120px; height: 530px; overflow: hidden; background: transparent; }
+  .frame {
+    width: 1120px; height: 530px; padding: 30px 36px;
+    background: linear-gradient(135deg, #0d9488 0%, #2563eb 52%, #7c3aed 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .term {
+    width: 100%; height: 100%; background: #0f172a; border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.22);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .bar {
+    height: 36px; background: #1e293b; display: flex; align-items: center; padding: 0 14px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14); position: relative;
+  }
+  .dots { display: flex; gap: 7px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .bar-title {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    font-size: 11.5px; color: #94a3b8; font-weight: 500;
+  }
+  .body {
+    padding: 18px 22px; font-size: 12.2px; line-height: 1.56; color: #e2e8f0;
+    flex: 1;
+  }
+  .prompt { color: #34d399; font-weight: 700; }
+  .cmd { color: #f8fafc; }
+  .dim { color: #94a3b8; }
+  .ok { color: #4ade80; font-weight: 600; }
+  .hi { color: #fb7185; font-weight: 700; }
+  .md { color: #fbbf24; font-weight: 700; }
+  .cy { color: #38bdf8; font-weight: 600; }
+  .pu { color: #c084fc; font-weight: 600; }
+  .rule-bar {
+    margin: 8px 0 10px; display: flex; align-items: center; gap: 10px; font-size: 11.5px;
+  }
+  .pbar { flex: 1; height: 4px; background: #1e293b; border-radius: 99px; overflow: hidden; max-width: 420px; }
+  .pfill { width: 100%; height: 100%; background: linear-gradient(90deg, #10b981, #38bdf8); }
+  .finding { margin-top: 9px; padding-left: 10px; border-left: 2.5px solid #334155; }
+  .finding-hi { border-left-color: #fb7185; }
+  .finding-md { border-left-color: #fbbf24; }
+  .tag {
+    display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px;
+    font-weight: 700; margin-right: 6px; vertical-align: 1px;
+  }
+  .t-conf { background: rgba(244,63,94,0.2); color: #fda4af; border: 1px solid rgba(244,63,94,0.35); }
+  .t-llm { background: rgba(192,132,252,0.18); color: #d8b4fe; border: 1px solid rgba(192,132,252,0.35); }
+  .t-hi { background: rgba(251,191,36,0.18); color: #fde68a; border: 1px solid rgba(251,191,36,0.35); }
+  .foot-line {
+    margin-top: 12px; padding-top: 9px; border-top: 1px solid rgba(148,163,184,0.16);
+    color: #94a3b8; font-size: 11.2px; display: flex; justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="term">
+    <div class="bar">
+      <div class="dots">
+        <span class="dot" style="background:#ef4444;"></span>
+        <span class="dot" style="background:#f59e0b;"></span>
+        <span class="dot" style="background:#22c55e;"></span>
+      </div>
+      <div class="bar-title mono">pysci-auditor &mdash; examples/bad_sci.py (real run, read-only)</div>
+    </div>
+    <div class="body mono">
+      <div><span class="prompt">$</span> <span class="cmd">python -c "from pysci_auditor.probes.report import run_full_python_audit; ..."</span></div>
+      <div class="dim">Target: examples/bad_sci.py &nbsp;|&nbsp; strictly read-only &nbsp;|&nbsp; run_dynamic_probe="auto" (bwrap)</div>
+      <div class="dim">Engines: ruff <span class="ok">ok</span> (0.17.8) &middot; basedpyright <span class="ok">ok</span> (1.40.3) &middot; static_ast <span class="ok">ok</span> &middot; bwrap <span class="ok">ok</span> (3 probes)</div>
+
+      <div class="rule-bar">
+        <div class="pbar"><div class="pfill"></div></div>
+        <span class="ok">1/1 file scanned</span>
+        <span class="dim">1.73s &middot; 0 dynamic errors &middot; 0 edits</span>
+      </div>
+
+      <div class="finding finding-hi">
+        <div><span class="tag t-conf">HIGH &middot; CONFIRMED</span><span class="cy">SCI_NUMERICAL_INSTABILITY</span> <span class="dim">examples/bad_sci.py:6 (log_prob_metric) &middot; hybrid</span></div>
+        <div class="dim">&nbsp; evidence: probe=zero_prob &rarr; <span class="hi">has_inf=True</span> &nbsp;|&nbsp; Hypothesis minimal counterexample: <span class="cmd">[0.0, 0.0]</span></div>
+      </div>
+
+      <div class="finding finding-hi">
+        <div><span class="tag t-conf">HIGH &middot; CONFIRMED</span><span class="cy">SCI_BROADCAST_REDUCTION</span> <span class="dim">examples/bad_sci.py:11 (mse_loss) &middot; hybrid</span></div>
+        <div class="dim">&nbsp; evidence: pred <span class="cmd">[3, 1]</span> &minus; target <span class="cmd">[3]</span> &rarr; silently broadcasts to <span class="hi">[3, 3]</span></div>
+      </div>
+
+      <div class="finding finding-hi">
+        <div><span class="tag t-llm">HIGH &middot; NEEDS LLM</span><span class="cy">SCI_DATA_LEAKAGE</span> <span class="dim">examples/bad_sci.py:19 (leaky_pipeline) &middot; static_ast</span></div>
+        <div class="dim">&nbsp; evidence: <span class="cmd">fit_transform()</span> at <span class="hi">L19</span> precedes <span class="cmd">train_test_split()</span> at <span class="cmd">L20</span></div>
+      </div>
+
+      <div class="finding finding-md">
+        <div><span class="tag t-hi">MEDIUM &middot; HIGH</span><span class="cy">SCI_RNG_CONTAMINATION</span> <span class="dim">examples/bad_sci.py:25 (sample_noise) &middot; static_ast + ruff NPY002</span></div>
+        <div class="dim">&nbsp; evidence: unseeded global <span class="cmd">np.random.randn(4, 4)</span> (random_calls=1)</div>
+      </div>
+
+      <div class="foot-line">
+        <span>Result: <span class="ok">4 findings</span> queued in <code>llm_triage_packet</code> (L1=0 after fusion, L2=4, suppressed=0)</span>
+        <span><span class="pu">Next:</span> Host LLM verifies each slice</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
