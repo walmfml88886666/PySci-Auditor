@@ -3,130 +3,238 @@
 <head>
 <meta charset="utf-8" />
 <style>
-
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
+  html, body {
+    width: 1200px; height: 740px; overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: geometricPrecision;
-    color: #1f2937;
-    background: #ffffff;
+    color: #0f172a; background: #ffffff;
   }
-  code, pre, .mono {
-    font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", "Liberation Mono", Consolas, monospace;
-  }
-
-  html, body { width: 1200px; height: 620px; overflow: hidden; background: #ffffff; }
+  .mono { font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", Consolas, monospace; }
   .canvas {
-    width: 1200px; height: 620px; padding: 24px 26px;
-    display: flex; flex-direction: column; gap: 18px; background: #ffffff;
+    width: 1200px; height: 740px; padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 16px; background: #ffffff;
   }
-  .grid { display: grid; grid-template-columns: 0.96fr 1.24fr; gap: 22px; flex: 1; }
+  .top-grid {
+    display: grid; grid-template-columns: 1.06fr 1.14fr; gap: 18px;
+    height: 462px;
+  }
   .card {
     background: #fafbfc; border: 1.8px solid #e2e8f0; border-radius: 16px;
-    padding: 24px 26px; display: flex; flex-direction: column;
+    padding: 20px 22px; display: flex; flex-direction: column;
   }
-  .card h3 { font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; margin-bottom: 5px; }
-  .card .sub { font-size: 12.8px; color: #64748b; margin-bottom: 24px; }
-
-  /* Left horizontal bars */
-  .bars { display: flex; flex-direction: column; gap: 22px; flex: 1; justify-content: center; }
-  .bar-row { display: grid; grid-template-columns: 168px 1fr 58px; align-items: center; gap: 14px; }
-  .bar-label { font-size: 14.2px; font-weight: 700; color: #334155; }
-  .bar-label small { display: block; font-size: 11.4px; font-weight: 500; color: #94a3b8; margin-top: 2px; }
-  .bar-label.hl { color: #047857; font-weight: 800; }
-  .track { height: 30px; background: #eef2f6; border-radius: 9px; overflow: hidden; }
-  .fill { height: 100%; border-radius: 9px; }
-  .f-zero { width: 5px; background: #cbd5e1; }
-  .f-ruff { width: 25%; background: #60a5fa; }
-  .f-ours { width: 100%; background: linear-gradient(90deg, #10b981, #0d9488); }
-  .bar-val { font-size: 15.5px; font-weight: 800; color: #64748b; text-align: right; }
-  .bar-val.hl { color: #047857; }
-
-  /* Right capability matrix */
-  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.8px; flex: 1; }
-  th {
-    text-align: center; padding: 12px 6px; font-weight: 700; color: #475569;
-    border-bottom: 2px solid #e2e8f0; font-size: 12.6px;
+  .card h3 {
+    font-size: 16.5px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em;
+    margin-bottom: 3px;
   }
-  th:first-child { text-align: left; padding-left: 6px; width: 196px; }
-  th.ours {
+  .card .sub {
+    font-size: 11.4px; color: #64748b; margin-bottom: 13px;
+  }
+
+  /* Left multi-dataset bar groups */
+  .ds-block {
+    background: #ffffff; border: 1.3px solid #e2e8f0; border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .ds-block + .ds-block { margin-top: 11px; }
+  .ds-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .ds-title { font-size: 12.6px; font-weight: 800; color: #0f172a; }
+  .ds-meta { font-size: 10.2px; font-weight: 600; color: #64748b; }
+
+  .bars { display: flex; flex-direction: column; gap: 6.5px; }
+  .bar-row {
+    display: grid; grid-template-columns: 138px 1fr 122px; align-items: center; gap: 9px;
+  }
+  .bl { font-size: 11.2px; font-weight: 600; color: #334155; white-space: nowrap; }
+  .bl.ours { color: #047857; font-weight: 800; }
+  .track {
+    height: 17px; background: #eef2f6; border-radius: 5px; overflow: hidden;
+  }
+  .fill { height: 100%; border-radius: 5px; }
+  .f-zero { width: 3px; background: #cbd5e1; }
+  .f-ours { background: linear-gradient(90deg, #10b981, #0d9488); }
+  .f-bandit { background: #64748b; }
+  .f-ruff { background: #3b82f6; }
+  .f-semgrep { background: #8b5cf6; }
+  .f-muted { background: #94a3b8; }
+  .bv {
+    font-size: 10.8px; font-weight: 700; color: #475569; text-align: right; white-space: nowrap;
+  }
+  .bv.ours { color: #047857; font-weight: 800; }
+  .bv small { font-weight: 500; color: #94a3b8; margin-left: 3px; font-size: 9.6px; }
+  .bv.warn small { color: #be123c; font-weight: 700; }
+
+  /* Right capability matrix (kept per request) */
+  table.cap {
+    width: 100%; border-collapse: separate; border-spacing: 0;
+    font-size: 12.2px; flex: 1; margin-top: 2px;
+  }
+  table.cap th {
+    text-align: center; padding: 11px 4px; font-weight: 700; color: #475569;
+    border-bottom: 2px solid #e2e8f0; font-size: 11px; white-space: nowrap;
+  }
+  table.cap th:first-child { text-align: left; padding-left: 6px; width: 168px; }
+  table.cap th.ours {
     color: #047857; font-weight: 800; background: #ecfdf5;
-    border-radius: 10px 10px 0 0; border-bottom-color: #34d399;
+    border-radius: 9px 9px 0 0; border-bottom-color: #34d399;
   }
-  td {
-    text-align: center; padding: 14px 6px; border-bottom: 1.2px solid #eef2f6;
+  table.cap td {
+    text-align: center; padding: 14px 4px; border-bottom: 1.2px solid #eef2f6;
     font-weight: 600; color: #334155;
   }
-  tr:last-child td { border-bottom: none; }
-  td:first-child { text-align: left; padding-left: 6px; color: #1e293b; font-weight: 700; }
-  td.ours { background: rgba(236, 253, 245, 0.65); }
-  tr:last-child td.ours { border-radius: 0 0 10px 10px; }
+  table.cap tr:last-child td { border-bottom: none; }
+  table.cap td:first-child { text-align: left; padding-left: 6px; color: #1e293b; font-weight: 700; }
+  table.cap td.ours { background: rgba(236, 253, 245, 0.65); }
+  table.cap tr:last-child td.ours { border-radius: 0 0 9px 9px; }
   .ck {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; border-radius: 50%;
-    background: #d1fae5; color: #047857; font-size: 15px; font-weight: 900;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #d1fae5; color: #047857; font-size: 14px; font-weight: 900;
   }
   .pt {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; border-radius: 50%;
-    background: #fef3c7; color: #b45309; font-size: 14.5px; font-weight: 900;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #fef3c7; color: #b45309; font-size: 13.5px; font-weight: 900;
   }
-  .no { color: #cbd5e1; font-size: 18px; font-weight: 600; }
+  .no { color: #cbd5e1; font-size: 16px; font-weight: 600; }
 
-  /* Bottom KPI strip */
-  .strip {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  .cap-foot {
+    margin-top: 10px; padding: 9px 12px; border-radius: 9px;
+    background: #f0fdf4; border: 1px solid #bbf7d0;
+    font-size: 10.6px; color: #166534; line-height: 1.45;
   }
-  .kpi {
-    background: #fafbfc; border: 1.8px solid #e2e8f0; border-radius: 14px;
-    padding: 18px 20px; display: flex; flex-direction: column; gap: 6px;
+
+  /* Bottom strip: Real-world multi-tool noise & false-positive check (41 files) */
+  .bot-card {
+    background: #fafbfc; border: 1.8px solid #e2e8f0; border-radius: 16px;
+    padding: 15px 22px 14px; flex: 1; display: flex; flex-direction: column;
   }
-  .kpi-top { display: flex; justify-content: space-between; align-items: baseline; }
-  .kpi-name { font-size: 13.5px; font-weight: 800; color: #0f172a; }
-  .kpi-val { font-size: 23px; font-weight: 900; color: #047857; letter-spacing: -0.025em; }
-  .kpi-sub { font-size: 11.6px; font-weight: 500; color: #64748b; }
+  .bot-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .bot-head h3 { font-size: 14.8px; font-weight: 800; color: #0f172a; }
+  .bot-head span { font-size: 11px; color: #64748b; }
+
+  table.noise {
+    width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11.6px;
+  }
+  table.noise th {
+    background: #f1f5f9; color: #475569; font-weight: 700; font-size: 10.8px;
+    padding: 7px 10px; text-align: center; border-bottom: 1.5px solid #e2e8f0;
+  }
+  table.noise th:first-child { text-align: left; border-radius: 7px 0 0 0; }
+  table.noise th:last-child { text-align: left; border-radius: 0 7px 0 0; }
+  table.noise td {
+    padding: 6.5px 10px; text-align: center; border-bottom: 1px solid #eef2f6;
+    color: #334155; font-weight: 600;
+  }
+  table.noise tr:last-child td { border-bottom: none; }
+  table.noise td:first-child { text-align: left; font-weight: 700; color: #0f172a; }
+  table.noise td:last-child { text-align: left; font-weight: 500; color: #64748b; font-size: 10.8px; }
+  table.noise tr.ours-row td { background: rgba(236, 253, 245, 0.72); color: #065f46; }
+  table.noise tr.ours-row td:first-child { color: #047857; font-weight: 800; border-radius: 6px 0 0 6px; }
+  table.noise tr.ours-row td:last-child { color: #065f46; border-radius: 0 6px 6px 0; }
+  .pill-zero {
+    display: inline-block; padding: 1.5px 8px; border-radius: 999px;
+    background: #d1fae5; color: #047857; font-weight: 800; font-size: 10.5px;
+  }
 </style>
 </head>
 <body>
 <div class="canvas">
-  <div class="grid">
+  <div class="top-grid">
+    <!-- Left: Multi-dataset real benchmark bars -->
     <div class="card">
-      <h3>Silent-Bug Detection &mdash; <span class="mono" style="font-size:16px;">bad_sci.py</span></h3>
-      <div class="sub">Measured live on 4 scientific bugs (log(0), broadcast, leakage, RNG)</div>
-      <div class="bars">
-        <div class="bar-row">
-          <div class="bar-label">Ruff (default)<small>0 errors reported</small></div>
-          <div class="track"><div class="fill f-zero"></div></div>
-          <div class="bar-val">0 / 4</div>
+      <h3>Public Multi-Dataset Benchmarks</h3>
+      <div class="sub">18 PyTorch repos + 92 security examples &mdash; strict gold/security-rule hits</div>
+
+      <!-- Dataset 1: Json604/silentbug-bench -->
+      <div class="ds-block">
+        <div class="ds-head">
+          <span class="ds-title mono">Json604/silentbug-bench</span>
+          <span class="ds-meta">14 PyTorch bug repos &middot; 4 clean controls</span>
         </div>
-        <div class="bar-row">
-          <div class="bar-label">BasedPyright<small>24 type warnings, 0 bug hits</small></div>
-          <div class="track"><div class="fill f-zero"></div></div>
-          <div class="bar-val">0 / 4</div>
+        <div class="bars">
+          <div class="bar-row">
+            <span class="bl ours">PySci-Auditor 0.4.0</span>
+            <div class="track"><div class="fill f-ours" style="width:35.7%;"></div></div>
+            <span class="bv ours">5/14 TP<small>0/4 FP</small></span>
+          </div>
+          <div class="bar-row">
+            <span class="bl">Ruff (+S,B,NPY)</span>
+            <div class="track"><div class="fill f-zero"></div></div>
+            <span class="bv">0/14 TP<small>32 alerts</small></span>
+          </div>
+          <div class="bar-row">
+            <span class="bl">BasedPyright 1.40</span>
+            <div class="track"><div class="fill f-zero"></div></div>
+            <span class="bv warn">0/14 TP<small>3,569 noise</small></span>
+          </div>
+          <div class="bar-row">
+            <span class="bl">Semgrep (p/python)</span>
+            <div class="track"><div class="fill f-zero"></div></div>
+            <span class="bv">0/14 TP<small>0 alerts</small></span>
+          </div>
+          <div class="bar-row">
+            <span class="bl">Bandit 1.9 / mypy 2.5</span>
+            <div class="track"><div class="fill f-zero"></div></div>
+            <span class="bv">0/14 TP<small>0 alerts</small></span>
+          </div>
         </div>
-        <div class="bar-row">
-          <div class="bar-label">Ruff (--select NPY)<small>NPY002 legacy RNG only</small></div>
-          <div class="track"><div class="fill f-ruff"></div></div>
-          <div class="bar-val">1 / 4</div>
+      </div>
+
+      <!-- Dataset 2: PyCQA/bandit/examples -->
+      <div class="ds-block">
+        <div class="ds-head">
+          <span class="ds-title mono">PyCQA/bandit/examples</span>
+          <span class="ds-meta">92 security examples &middot; sec-rule file hits</span>
         </div>
-        <div class="bar-row">
-          <div class="bar-label hl">PySci-Auditor<small>2 confirmed via bwrap</small></div>
-          <div class="track"><div class="fill f-ours"></div></div>
-          <div class="bar-val hl">4 / 4</div>
+        <div class="bars">
+          <div class="bar-row">
+            <span class="bl">Bandit 1.9.4</span>
+            <div class="track"><div class="fill f-bandit" style="width:90.2%;"></div></div>
+            <span class="bv">83/92<small>597 alerts</small></span>
+          </div>
+          <div class="bar-row">
+            <span class="bl">Ruff (+S,B,NPY)</span>
+            <div class="track"><div class="fill f-ruff" style="width:76.1%;"></div></div>
+            <span class="bv warn">70/92<small>8,027 alerts</small></span>
+          </div>
+          <div class="bar-row">
+            <span class="bl ours">PySci-Auditor 0.4.0</span>
+            <div class="track"><div class="fill f-ours" style="width:75.0%;"></div></div>
+            <span class="bv ours">69/92<small>556 (&minus;93%)</small></span>
+          </div>
+          <div class="bar-row">
+            <span class="bl">Semgrep (p/python)</span>
+            <div class="track"><div class="fill f-semgrep" style="width:17.4%;"></div></div>
+            <span class="bv">16/92<small>120 alerts</small></span>
+          </div>
+          <div class="bar-row">
+            <span class="bl">Ruff (default)</span>
+            <div class="track"><div class="fill f-muted" style="width:6.5%;"></div></div>
+            <span class="bv warn">6/92<small>7,720 alerts</small></span>
+          </div>
         </div>
       </div>
     </div>
 
+    <!-- Right: Capability matrix (preserved per user request) -->
     <div class="card">
       <h3>Capability Comparison vs Related Tools</h3>
       <div class="sub">Read-only coverage &nbsp;(&check; built-in &middot; &compfn; partial / complementary &middot; &mdash; none)</div>
-      <table>
+      <table class="cap">
         <thead>
           <tr>
             <th>Capability</th>
             <th>Ruff</th>
-            <th>BasedPyright</th>
+            <th>Pyright</th>
+            <th>Bandit</th>
             <th>Semgrep</th>
             <th>deepchecks</th>
             <th class="ours">PySci-Auditor</th>
@@ -137,6 +245,7 @@
             <td>Lint &amp; Static Types</td>
             <td><span class="ck">&check;</span></td>
             <td><span class="ck">&check;</span></td>
+            <td><span class="no">&mdash;</span></td>
             <td><span class="pt">&compfn;</span></td>
             <td><span class="no">&mdash;</span></td>
             <td class="ours"><span class="ck">&check;</span></td>
@@ -146,11 +255,13 @@
             <td><span class="pt">&compfn;</span></td>
             <td><span class="no">&mdash;</span></td>
             <td><span class="ck">&check;</span></td>
+            <td><span class="ck">&check;</span></td>
             <td><span class="no">&mdash;</span></td>
             <td class="ours"><span class="ck">&check;</span></td>
           </tr>
           <tr>
             <td>Scientific Silent-Bug AST</td>
+            <td><span class="no">&mdash;</span></td>
             <td><span class="no">&mdash;</span></td>
             <td><span class="no">&mdash;</span></td>
             <td><span class="no">&mdash;</span></td>
@@ -163,10 +274,12 @@
             <td><span class="no">&mdash;</span></td>
             <td><span class="no">&mdash;</span></td>
             <td><span class="no">&mdash;</span></td>
+            <td><span class="no">&mdash;</span></td>
             <td class="ours"><span class="ck">&check;</span></td>
           </tr>
           <tr>
             <td>Read-Only LLM Triage</td>
+            <td><span class="no">&mdash;</span></td>
             <td><span class="no">&mdash;</span></td>
             <td><span class="no">&mdash;</span></td>
             <td><span class="pt">&compfn;</span></td>
@@ -175,27 +288,66 @@
           </tr>
         </tbody>
       </table>
+      <div class="cap-foot">
+        <b>Honest boundaries:</b> Bandit leads pure security (83/92). On <i>silentbug-bench</i>, 9/14 complex cross-statement bugs remain delegated to host LLM triage. <i>Pyright</i> = BasedPyright 1.40.3.
+      </div>
     </div>
   </div>
 
-  <!-- Bottom: Current v0.4.0 real-world evaluation snapshot -->
-  <div class="strip">
-    <div class="kpi">
-      <div class="kpi-top"><span class="kpi-name">PyCQA/bandit</span><span class="kpi-val">71/92</span></div>
-      <div class="kpi-sub">files flagged &middot; 556 collapsed alerts</div>
+  <!-- Bottom: Real-world noise & L2 FP check across 41 open-source ML + robotics files -->
+  <div class="bot-card">
+    <div class="bot-head">
+      <h3>Real-World Open-Source Noise &amp; False-Positive Check (41 Files)</h3>
+      <span><b class="mono">nanoGPT</b> (5) + <b class="mono">TrainCheck</b> (2) &nbsp;|&nbsp; <b class="mono">mjctrl</b> (3) + <b class="mono">pink</b> (31) &nbsp;|&nbsp; 12/12 robotics contract matrix</span>
     </div>
-    <div class="kpi">
-      <div class="kpi-top"><span class="kpi-name">silentbug-bench</span><span class="kpi-val">5/14 TP</span></div>
-      <div class="kpi-sub">0/4 control FPR &middot; 0 bwrap errors</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-top"><span class="kpi-name">nanoGPT &amp; TrainCheck</span><span class="kpi-val">0 FP</span></div>
-      <div class="kpi-sub">Layer 2 alerts on 84911.py &amp; mnist.py</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-top"><span class="kpi-name">Robotics Contracts</span><span class="kpi-val">12/12</span></div>
-      <div class="kpi-sub">0 sim FPs: mjctrl, pink, brax/envs</div>
-    </div>
+    <table class="noise">
+      <thead>
+        <tr>
+          <th style="width:190px;">Tool (Measured Version)</th>
+          <th style="width:130px;">ML Total Alerts (7)</th>
+          <th style="width:140px;">Robotics Alerts (34)</th>
+          <th style="width:130px;">L2 Silent FPs</th>
+          <th>Primary Observation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="ours-row">
+          <td>PySci-Auditor 0.4.0</td>
+          <td>68 (L2 = 0)</td>
+          <td>57 (L2 = 0)</td>
+          <td><span class="pill-zero">0 FPs</span></td>
+          <td>Zero silent-bug false positives across ML &amp; robotics; L1 noise collapsed</td>
+        </tr>
+        <tr>
+          <td>Ruff 0.17.8 (+S,B,NPY)</td>
+          <td>33</td>
+          <td>18</td>
+          <td>&mdash;</td>
+          <td>Low noise on clean repos, but 8,027 alerts on bandit/examples &amp; 0/14 ML bugs</td>
+        </tr>
+        <tr>
+          <td>BasedPyright 1.40.3</td>
+          <td>1,179</td>
+          <td>1,847</td>
+          <td>&mdash;</td>
+          <td>High unannotated-code type noise (3,026 alerts); 0 silent-bug hits</td>
+        </tr>
+        <tr>
+          <td>Bandit 1.9.4</td>
+          <td>26</td>
+          <td>15</td>
+          <td>&mdash;</td>
+          <td>Best pure-security recall (83/92); no ML or robotics silent-bug checks</td>
+        </tr>
+        <tr>
+          <td>mypy 2.5.0 / Semgrep 1.190</td>
+          <td>6 / 0</td>
+          <td>1 / 0</td>
+          <td>&mdash;</td>
+          <td>Very quiet on these repos; Semgrep p/python misses 76/92 bandit examples</td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </div>
 </body>
