@@ -47,7 +47,7 @@
 
   .bars { display: flex; flex-direction: column; gap: 6.5px; }
   .bar-row {
-    display: grid; grid-template-columns: 138px 1fr 122px; align-items: center; gap: 9px;
+    display: grid; grid-template-columns: 146px 1fr 150px; align-items: center; gap: 8px;
   }
   .bl { font-size: 11.2px; font-weight: 600; color: #334155; white-space: nowrap; }
   .bl.ours { color: #047857; font-weight: 800; }
@@ -203,12 +203,12 @@
           <div class="bar-row">
             <span class="bl">Ruff (+S,B,NPY)</span>
             <div class="track"><div class="fill f-ruff" style="width:76.1%;"></div></div>
-            <span class="bv warn">70/92<small>8,027 alerts</small></span>
+            <span class="bv warn">70/92<small>8,027 (7,275 B033)</small></span>
           </div>
           <div class="bar-row">
             <span class="bl ours">PySci-Auditor 0.4.0</span>
             <div class="track"><div class="fill f-ours" style="width:75.0%;"></div></div>
-            <span class="bv ours">69/92<small>556 (&minus;93%)</small></span>
+            <span class="bv ours">69/92<small>556 (collapsed)</small></span>
           </div>
           <div class="bar-row">
             <span class="bl">Semgrep (p/python)</span>
@@ -216,9 +216,9 @@
             <span class="bv">16/92<small>120 alerts</small></span>
           </div>
           <div class="bar-row">
-            <span class="bl">Ruff (default)</span>
+            <span class="bl">Ruff (repo cfg, no S)</span>
             <div class="track"><div class="fill f-muted" style="width:6.5%;"></div></div>
-            <span class="bv warn">6/92<small>7,720 alerts</small></span>
+            <span class="bv warn">6/92<small>7,720 (7,275 B033)</small></span>
           </div>
         </div>
       </div>
@@ -289,7 +289,7 @@
         </tbody>
       </table>
       <div class="cap-foot">
-        <b>Honest boundaries:</b> Bandit leads pure security (83/92). On <i>silentbug-bench</i>, 9/14 complex cross-statement bugs remain delegated to host LLM triage. <i>Pyright</i> = BasedPyright 1.40.3.
+        <b>Core value &amp; honest boundaries:</b> Builds on Ruff/BasedPyright + adds ML/robotics silent-bug rules, <span class="mono">bwrap</span> sandbox &amp; alert collapsing. Bandit leads pure security (83/92); 9/14 cross-statement <i>silentbug-bench</i> bugs stay with the host LLM.
       </div>
     </div>
   </div>
@@ -316,14 +316,14 @@
           <td>68 (L2 = 0)</td>
           <td>57 (L2 = 0)</td>
           <td><span class="pill-zero">0 FPs</span></td>
-          <td>Zero silent-bug false positives across ML &amp; robotics; L1 noise collapsed</td>
+          <td>Reuses Ruff/BasedPyright + ML/robotics rules, bwrap &amp; collapsing; 0 L2 FPs</td>
         </tr>
         <tr>
           <td>Ruff 0.17.8 (+S,B,NPY)</td>
           <td>33</td>
           <td>18</td>
           <td>&mdash;</td>
-          <td>Low noise on clean repos, but 8,027 alerts on bandit/examples &amp; 0/14 ML bugs</td>
+          <td>Very clean on normal repos; 7,275/8,027 bandit alerts come from 1 file (B033)</td>
         </tr>
         <tr>
           <td>BasedPyright 1.40.3</td>
