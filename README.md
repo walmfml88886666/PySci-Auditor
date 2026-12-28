@@ -104,13 +104,13 @@ Host configuration templates: [Codex CLI](examples/host_configs/codex_mcp_snippe
 
 ## Evaluations
 
-Live detection comparison against related tools and current read-only evaluation snapshot (no internal version-over-version comparisons):
+Cross-tool read-only benchmarks across 4 public repositories (**`Json604/silentbug-bench`**, **`PyCQA/bandit/examples`**, **`karpathy/nanoGPT` + `OrderLab/TrainCheck`**, and **`mjctrl` + `pink`**) comparing **PySci-Auditor v0.4.0** against **Ruff**, **BasedPyright**, **Bandit**, **Semgrep (`p/python`)**, and **mypy**:
 
 <p align="center">
-  <img src="docs/demo_comparison.png" alt="PySci-Auditor vs related tools comparison and current evaluations" width="100%" />
+  <img src="docs/demo_comparison.png" alt="Multi-dataset benchmark and capability comparison vs related tools" width="100%" />
 </p>
 
-Cross-statement semantic bugs (e.g., manual array-slice leakage, custom statistics helpers) remain intentionally delegated to the host LLM during triage. See [`docs/architecture.md`](docs/architecture.md#4-external-benchmark-results) for full notes.
+Exact tool versions, hit criteria, and honest boundaries (e.g., Bandit leads pure security at `83/92`; `9/14` cross-statement bugs on `silentbug-bench` remain delegated to the host LLM) are documented in [`docs/architecture.md`](docs/architecture.md#4-external-benchmark-results).
 
 ---
 
