@@ -15,34 +15,21 @@
     font-family: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   }
 
-  html, body { width: 1240px; height: 626px; overflow: hidden; background: #ffffff; }
+  html, body { width: 1180px; height: 500px; overflow: hidden; background: #ffffff; }
   .canvas {
-    width: 1240px; height: 626px; padding: 22px 28px 18px;
-    background: #f8fafc;
+    width: 1180px; height: 500px; padding: 14px 16px;
+    background: #ffffff;
   }
-  .top {
-    display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px;
-  }
-  .top h1 { font-size: 21px; font-weight: 750; color: #0f172a; letter-spacing: -0.02em; }
-  .top p { font-size: 12.5px; color: #64748b; margin-top: 2px; }
-  .top-badges { display: flex; gap: 8px; }
-  .tb {
-    font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 7px;
-    border: 1px solid #cbd5e1; background: #ffffff; color: #334155;
-  }
-  .tb-green { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
-  .layout { display: flex; gap: 20px; height: 506px; }
-  /* Left column: Standard Linter */
+  .layout { display: flex; gap: 18px; height: 472px; }
   .naive {
-    width: 282px; flex: 0 0 282px; background: #f1f5f9; border: 1.5px solid #cbd5e1;
+    width: 266px; flex: 0 0 266px; background: #f1f5f9; border: 1.5px solid #cbd5e1;
     border-radius: 16px; padding: 16px; display: flex; flex-direction: column;
   }
   .section-tag {
     display: inline-block; font-size: 11.5px; font-weight: 700;
     padding: 3px 10px; border-radius: 999px; margin-bottom: 10px; width: fit-content;
+    background: #e2e8f0; color: #334155;
   }
-  .tag-gray { background: #e2e8f0; color: #334155; }
-  .tag-teal { background: #ccfbf1; color: #115e59; }
   .code-box {
     background: #1e293b; color: #e2e8f0; border-radius: 10px; padding: 12px 13px;
     font-size: 10.2px; line-height: 1.58; margin: 6px 0 12px; white-space: pre; overflow: hidden;
@@ -54,29 +41,27 @@
   .warn-pill {
     background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
     border-radius: 9px; padding: 8px 10px; font-size: 11px; font-weight: 600;
-    margin-bottom: 8px; display: flex; align-items: center; gap: 7px;
+    margin-bottom: 8px;
   }
   .err-pill {
     background: #fee2e2; border: 1px solid #ef4444; color: #991b1b;
     border-radius: 9px; padding: 8px 10px; font-size: 11px; font-weight: 600;
-    margin-bottom: 8px; display: flex; align-items: center; gap: 7px;
+    margin-bottom: 8px;
   }
   .ok-exit {
     margin-top: auto; background: #ffffff; border: 1.5px solid #cbd5e1;
-    border-radius: 10px; padding: 10px 12px; font-size: 11.5px; color: #475569;
+    border-radius: 10px; padding: 10px 12px; font-size: 11.2px; color: #475569;
     text-align: center;
   }
   .ok-exit strong { color: #dc2626; display: block; font-size: 12px; margin-top: 2px; }
 
-  /* Right column: PySci-Auditor */
   .main {
-    flex: 1; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 16px;
-    padding: 15px 19px; display: flex; flex-direction: column; gap: 12px;
-    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    flex: 1; background: #fafbfc; border: 1.5px solid #cbd5e1; border-radius: 16px;
+    padding: 15px 18px; display: flex; flex-direction: column; gap: 11px;
   }
   .stage {
     border: 1.3px solid #e2e8f0; border-radius: 13px; padding: 11px 14px;
-    background: #fafbfc; position: relative;
+    background: #ffffff;
   }
   .stage-head {
     display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px;
@@ -88,15 +73,12 @@
     width: 22px; height: 22px; border-radius: 7px; color: #ffffff;
     font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
   }
-  .stage-note { font-size: 10.5px; color: #64748b; }
-
   .host-row { display: flex; gap: 10px; align-items: center; }
   .host-card {
-    flex: 1; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 9px;
-    padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 600; color: #334155;
+    flex: 1; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 9px;
+    padding: 8px 10px; text-align: center; font-size: 11.2px; font-weight: 600; color: #334155;
   }
   .host-card span { display: block; font-size: 9.5px; font-weight: 500; color: #64748b; margin-top: 2px; }
-
   .cards-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
   .pillar {
     border-radius: 11px; padding: 12px 13px; border: 1.4px solid;
@@ -109,53 +91,29 @@
   .p-blue h4 { color: #312e81; }
   .p-green h4 { color: #064e3b; }
   .p-amber h4 { color: #78350f; }
-  .pillar ul { list-style: none; font-size: 10.8px; line-height: 1.56; color: #334155; margin-bottom: 10px; }
+  .pillar ul { list-style: none; font-size: 10.7px; line-height: 1.54; color: #334155; margin-bottom: 10px; }
   .pillar li::before { content: "• "; font-weight: 700; opacity: 0.65; }
   .p-tag {
-    display: inline-block; margin-top: auto; align-self: flex-start; font-size: 9.5px; font-weight: 700;
-    padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,0.85); color: #334155;
-    border: 1px solid rgba(15,23,42,0.08);
+    display: inline-block; margin-top: auto; align-self: flex-start;
+    font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px;
+    background: rgba(255,255,255,0.9); color: #334155; border: 1px solid rgba(15,23,42,0.08);
   }
-
   .stage-bottom { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; }
-  .out-card {
-    border-radius: 10px; padding: 11px 13px; border: 1.3px solid; background: #ffffff;
-  }
+  .out-card { border-radius: 10px; padding: 10px 13px; border: 1.3px solid; }
   .o-teal { border-color: #5eead4; background: #f0fdfa; }
   .o-purple { border-color: #c4b5fd; background: #f5f3ff; }
-  .out-card h4 { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .out-card h4 { font-size: 11.8px; font-weight: 700; margin-bottom: 4px; }
   .o-teal h4 { color: #115e59; }
   .o-purple h4 { color: #5b21b6; }
-  .out-card p { font-size: 10.8px; line-height: 1.48; color: #475569; }
-
-  .down-arrow {
-    text-align: center; line-height: 1; margin: -9px 0 -9px; z-index: 2; color: #64748b; font-size: 13px;
-  }
-  .footer {
-    margin-top: 10px; display: flex; justify-content: space-between;
-    font-size: 10.8px; color: #64748b;
-  }
+  .out-card p { font-size: 10.7px; line-height: 1.46; color: #475569; }
+  .down-arrow { text-align: center; line-height: 1; margin: -8px 0 -8px; z-index: 2; color: #64748b; font-size: 12px; }
 </style>
 </head>
 <body>
 <div class="canvas">
-  <div class="top">
-    <div>
-      <h1>PySci-Auditor Architecture</h1>
-      <p>Why a single linter misses silent scientific bugs — and how two read-only layers + host-LLM triage catch them safely</p>
-    </div>
-    <div class="top-badges">
-      <span class="tb tb-green">modifies_code = false</span>
-      <span class="tb">6 MCP Tools</span>
-      <span class="tb">bwrap Offline RO</span>
-    </div>
-  </div>
-
   <div class="layout">
-    <!-- Left: Naive -->
     <div class="naive">
-      <span class="section-tag tag-gray">Standard Linter Only</span>
-      <p style="font-size:11px;color:#475569;line-height:1.45;">Great for syntax &amp; formatting, blind to scientific contracts:</p>
+      <span class="section-tag">Standard Linter Only</span>
       <div class="code-box mono"><span class="cm"># Valid Python — exits 0</span>
 <span class="kw">def</span> <span class="fn">pipeline</span>(X, y, sc):
   X = sc.fit_transform(X)
@@ -175,89 +133,77 @@
       </div>
     </div>
 
-    <!-- Right: PySci-Auditor -->
     <div class="main">
-      <!-- Stage 1 -->
       <div class="stage">
         <div class="stage-head">
           <div class="stage-title"><span class="num-dot" style="background:#0f766e;">1</span>MCP Host &amp; Read-Only Gate</div>
-          <span class="stage-note">Zero backend LLM calls inside plugin &middot; stdio or :8766 HTTP</span>
         </div>
         <div class="host-row">
           <div class="host-card">Antigravity<span>Plugin &amp; Subagent</span></div>
-          <div class="host-card">OpenAI Codex<span>~/.codex/config.toml</span></div>
-          <div class="host-card">ChatGPT / DSH<span>Streamable HTTP MCP</span></div>
+          <div class="host-card">OpenAI Codex<span>stdio MCP</span></div>
+          <div class="host-card">ChatGPT / DSH<span>HTTP :8766</span></div>
           <div class="host-card" style="background:#f0fdfa;border-color:#5eead4;color:#0f766e;">run_full_python_audit<span>auto &middot; git_diff_only</span></div>
         </div>
       </div>
 
       <div class="down-arrow">&#9660;</div>
 
-      <!-- Stage 2 -->
       <div class="stage" style="flex:1;display:flex;flex-direction:column;">
         <div class="stage-head">
-          <div class="stage-title"><span class="num-dot" style="background:#0284c7;">2</span>Two-Layer Complementary Audit Engine</div>
-          <span class="stage-note">Fuses static precision with sandboxed dynamic evidence</span>
+          <div class="stage-title"><span class="num-dot" style="background:#0284c7;">2</span>Two-Layer Audit Engine</div>
         </div>
         <div class="cards-3" style="flex:1;">
           <div class="pillar p-blue">
-            <h4>Layer 1 &middot; General Python</h4>
+            <h4>Layer 1 &middot; General</h4>
             <ul>
               <li><code>ruff --no-fix</code> (E9/F/B/S/NPY)</li>
-              <li><code>basedpyright</code> type/attr checks</li>
-              <li>Zero-dep AST security fallback</li>
-              <li>Noise collapse (&gt;5 &rarr; 3 alerts)</li>
+              <li><code>basedpyright</code> type checks</li>
+              <li>Zero-dep AST security rules</li>
+              <li>Noise collapse (&gt;5 &rarr; 3)</li>
             </ul>
             <span class="p-tag">Zero execution</span>
           </div>
           <div class="pillar p-green">
-            <h4>Layer 2A &middot; Silent-Bug AST</h4>
+            <h4>Layer 2A &middot; Static AST</h4>
             <ul>
-              <li>Data leakage &amp; target groupby</li>
-              <li>RNG / DataLoader worker seeds</li>
-              <li>Autograd, clip order, eval() flow</li>
-              <li>Numerics &amp; 12-engine sim contracts</li>
+              <li>Data leakage &amp; groupby</li>
+              <li>RNG &amp; DataLoader seeds</li>
+              <li>Autograd, clip &amp; eval() flow</li>
+              <li>Numerics &amp; sim contracts</li>
             </ul>
             <span class="p-tag">6 lineages &middot; Zero exec</span>
           </div>
           <div class="pillar p-amber">
             <h4>Layer 2B &middot; bwrap Sandbox</h4>
             <ul>
-              <li>Hypothesis PBT counterexamples</li>
-              <li>Asymmetric broadcast &amp; bounds</li>
-              <li>Finite-diff &amp; PyTorch grad hooks</li>
-              <li>jaxtyping + quat norm checks</li>
+              <li>Hypothesis counterexamples</li>
+              <li>Broadcast &amp; bound probes</li>
+              <li>Finite-diff &amp; grad hooks</li>
+              <li>jaxtyping + quat norms</li>
             </ul>
-            <span class="p-tag">8 probes &middot; Offline RO 15s</span>
+            <span class="p-tag">8 probes &middot; Offline RO</span>
           </div>
         </div>
       </div>
 
       <div class="down-arrow">&#9660;</div>
 
-      <!-- Stage 3 -->
       <div class="stage">
         <div class="stage-head">
-          <div class="stage-title"><span class="num-dot" style="background:#7c3aed;">3</span>Evidence Fusion &amp; Independent Host-LLM Triage</div>
-          <span class="stage-note">Separates discovery from editing to prevent action bias</span>
+          <div class="stage-title"><span class="num-dot" style="background:#7c3aed;">3</span>Evidence Fusion &amp; Host-LLM Triage</div>
         </div>
         <div class="stage-bottom">
           <div class="out-card o-teal">
             <h4>Structured <code>llm_triage_packet</code></h4>
-            <p>Upgrades matching static+dynamic hits to <b>hybrid / confirmed</b>, merges <code>NPY002</code>+RNG, suppresses <code>M-</code> history, attaches <code>&plusmn;5</code>-line slices &amp; verify questions.</p>
+            <p>Upgrades hits to <b>hybrid / confirmed</b>, merges <code>NPY002</code>+RNG, suppresses <code>M-</code>, attaches <code>&plusmn;5</code>-line slices.</p>
           </div>
           <div class="out-card o-purple">
             <h4>Host LLM Verdict &rarr; User Report</h4>
-            <p>Checks cross-file context &amp; 5 semantic blind spots (equations, units, data shift). Any code edits happen <b>strictly outside</b> PySci-Auditor.</p>
+            <p>Verifies context &amp; 5 semantic blind spots. All code edits stay <b>strictly outside</b> PySci-Auditor.</p>
           </div>
         </div>
       </div>
     </div>
-  </div>
-
-  <div class="footer">
-    <span>Inspirations: <b>Ruff</b> &middot; <b>BasedPyright</b> &middot; <b>Hypothesis</b> &middot; <b>TrainCheck</b> &middot; <b>deepchecks</b> &middot; <b>PR-Agent</b> &middot; <b>jaxtyping + beartype</b></span>
-    <span>Sandbox: --unshare-all &middot; --clearenv &middot; AST-imported .py only &middot; Blocks .env / ~/.ssh / net</span>
   </div>
 </div>
 </body>
