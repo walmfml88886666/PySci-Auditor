@@ -15,6 +15,8 @@ SilentBugCategory = Literal[
     "sim_geometry_contract",
 ]
 
+AuditState = Literal["PASS", "FAIL", "UNKNOWN", "NOT_RUN"]
+
 GeneralIssueCategory = Literal[
     "syntax_error",
     "undefined_or_import",
@@ -72,6 +74,12 @@ class SilentBugReport(BaseModel):
     dynamic_errors: dict[str, str] = Field(default_factory=dict)
     dynamic_skipped: list[str] = Field(default_factory=list)
     dynamic_probes_executed: list[str] = Field(default_factory=list)
+    auditor_version: str = ""
+    config_hash: str = ""
+    report_digest: str = ""
+    audit_state: AuditState = "NOT_RUN"
+    preflight_resolved: bool = False
+    audit_state_reason: str = ""
     summary: str = ""
 
 
@@ -111,6 +119,12 @@ class Layer1Report(BaseModel):
     passed: bool
     engine_statuses: list[EngineStatus] = Field(default_factory=list)
     issues: list[CodeIssue] = Field(default_factory=list)
+    auditor_version: str = ""
+    config_hash: str = ""
+    report_digest: str = ""
+    audit_state: AuditState = "NOT_RUN"
+    preflight_resolved: bool = False
+    audit_state_reason: str = ""
     summary: str = ""
 
 
@@ -135,6 +149,12 @@ class FullPythonAuditReport(BaseModel):
     dynamic_probes_executed: list[str] = Field(default_factory=list)
     dynamic_errors: dict[str, str] = Field(default_factory=dict)
     dynamic_skipped: list[str] = Field(default_factory=list)
+    auditor_version: str = ""
+    config_hash: str = ""
+    report_digest: str = ""
+    audit_state: AuditState = "NOT_RUN"
+    preflight_resolved: bool = False
+    audit_state_reason: str = ""
     issues: list[CodeIssue] = Field(default_factory=list)
     llm_triage_packet: dict[str, Any] = Field(default_factory=dict)
     summary: str = ""

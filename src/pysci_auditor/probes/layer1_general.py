@@ -15,6 +15,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+from pysci_auditor.core.provenance import (
+    compute_config_hash,
+    compute_report_digest,
+    derive_audit_state,
+)
 from pysci_auditor.core.state import CodeIssue, EngineStatus, Layer1Report
 from pysci_auditor.probes.fs_utils import discover_source_files, extract_context_slice
 
@@ -649,22 +654,63 @@ def run_layer1_general_audit(
     include_tests: bool = False,
 ) -> Layer1Report:
     """Execute complete Layer 1 read-only audit: Ruff + BasedPyright + built-in AST fallback."""
+    from pysci_auditor import __version__
+
     resolved = target_path.expanduser().resolve()
     files = discover_source_files(resolved, include_tests=include_tests)
+    select = DEFAULT_RUFF_SELECT if include_rules in {"auto", "", "default"} else include_rules
     if not files:
+        statuses_empty = [
+            EngineStatus(engine="ruff", status="disabled"),
+            EngineStatus(engine="basedpyright", status="disabled"),
+            EngineStatus(engine="builtin_ast", status="ok", version="builtin", issues_found=0),
+        ]
+        cfg_hash = compute_config_hash(
+            {
+                "auditor_version": __version__,
+                "layer": "layer1_general",
+                "include_rules": select,
+                "ruff_ignore": DEFAULT_RUFF_IGNORE,
+                "strict_types": strict_types,
+                "ruff_timeout": ruff_timeout,
+                "pyright_timeout": pyright_timeout,
+                "context_window": context_window,
+                "include_tests": include_tests,
+                "engine_versions": {s.engine: s.version for s in statuses_empty},
+            }
+        )
+        state, resolved_ok, reason = derive_audit_state(
+            executed=True,
+            auditor_version=__version__,
+            config_hash=cfg_hash,
+            files_scanned=0,
+            blocking_issues_count=0,
+            engine_statuses=statuses_empty,
+        )
+        digest = compute_report_digest(
+            {
+                "layer": "layer1_general",
+                "audit_state": state,
+                "auditor_version": __version__,
+                "config_hash": cfg_hash,
+                "files_scanned": 0,
+                "issues": [],
+            }
+        )
         return Layer1Report(
             target_path=str(resolved),
             files_scanned=0,
             passed=False,
-            engine_statuses=[
-                EngineStatus(engine="ruff", status="disabled"),
-                EngineStatus(engine="basedpyright", status="disabled"),
-                EngineStatus(engine="builtin_ast", status="ok", version="builtin", issues_found=0),
-            ],
-            summary="No auditable Python files found.",
+            engine_statuses=statuses_empty,
+            auditor_version=__version__,
+            config_hash=cfg_hash,
+            report_digest=digest,
+            audit_state=state,
+            preflight_resolved=resolved_ok,
+            audit_state_reason=reason,
+            summary=f"No auditable Python files found. [audit_state={state}, version={__version__}, config_hash={cfg_hash}]",
         )
 
-    select = DEFAULT_RUFF_SELECT if include_rules in {"auto", "", "default"} else include_rules
     statuses: list[EngineStatus] = []
     all_issues: list[CodeIssue] = []
 
@@ -684,11 +730,44 @@ def run_layer1_general_audit(
 
     merged = _deduplicate_layer1(all_issues)
     high_med = [i for i in merged if i.severity in {"high", "medium"}]
+    cfg_hash = compute_config_hash(
+        {
+            "auditor_version": __version__,
+            "layer": "layer1_general",
+            "include_rules": select,
+            "ruff_ignore": DEFAULT_RUFF_IGNORE,
+            "strict_types": strict_types,
+            "ruff_timeout": ruff_timeout,
+            "pyright_timeout": pyright_timeout,
+            "context_window": context_window,
+            "include_tests": include_tests,
+            "engine_versions": {s.engine: s.version for s in statuses},
+        }
+    )
+    state, resolved_ok, reason = derive_audit_state(
+        executed=True,
+        auditor_version=__version__,
+        config_hash=cfg_hash,
+        files_scanned=len(files),
+        blocking_issues_count=len(high_med),
+        engine_statuses=statuses,
+    )
+    digest = compute_report_digest(
+        {
+            "layer": "layer1_general",
+            "audit_state": state,
+            "auditor_version": __version__,
+            "config_hash": cfg_hash,
+            "files_scanned": len(files),
+            "issue_fps": sorted(f"{i.rule_id}:{i.line_no}:{i.fingerprint}" for i in merged),
+        }
+    )
     passed = not high_med
     engines_txt = ", ".join(f"{s.engine}={s.status}({s.issues_found})" for s in statuses)
     summary = (
         f"Layer 1 scanned {len(files)} file(s): {len(merged)} finding(s) ({len(high_med)} high/medium). "
-        f"Engines: {engines_txt}. Read-only; no files modified."
+        f"Engines: {engines_txt}. Read-only; no files modified. "
+        f"[audit_state={state}, version={__version__}, config_hash={cfg_hash}]"
     )
     return Layer1Report(
         target_path=str(resolved),
@@ -696,5 +775,11 @@ def run_layer1_general_audit(
         passed=passed,
         engine_statuses=statuses,
         issues=merged,
+        auditor_version=__version__,
+        config_hash=cfg_hash,
+        report_digest=digest,
+        audit_state=state,
+        preflight_resolved=resolved_ok,
+        audit_state_reason=reason,
         summary=summary,
     )
