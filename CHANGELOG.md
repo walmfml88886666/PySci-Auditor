@@ -3,6 +3,14 @@
 All notable changes to **PySci-Auditor** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-30
+
+### Added
+- **Four-state audit provenance contract** (`src/pysci_auditor/core/provenance.py`): every `Layer1Report`, `SilentBugReport`, and `FullPythonAuditReport` (plus `llm_triage_packet`) now emits `audit_state` (`PASS` / `FAIL` / `UNKNOWN` / `NOT_RUN`), `preflight_resolved`, `audit_state_reason`, `auditor_version`, `config_hash` (24-char SHA-256 of normalized options, rule sets, engine versions, and suppressed-fingerprint digest), and `report_digest`.
+- Enforced **"silence is not evidence"**: missing `auditor_version` or `config_hash`, zero scanned files, `incomplete` dynamic probing, or `missing`/`timeout`/`failed` engines strictly yield `UNKNOWN` (`preflight_resolved=False`) instead of `PASS`. Unchanged `git_diff_only` trees report `NOT_RUN` with provenance attached.
+- **SQLite ledger migration** (`AuditorLedger`): idempotently adds `audit_state`, `auditor_version`, `config_hash`, and `preflight_resolved` columns to existing `audit_runs` tables without altering historical rows, and adds `get_audit_run()`.
+- Regression suite `tests/test_audit_state_provenance.py` covering version sync, four-state precedence, `config_hash` determinism/sensitivity, legacy DB migration, and MCP ledger persistence.
+
 ## [0.4.0] - 2026-12-26
 
 ### Added

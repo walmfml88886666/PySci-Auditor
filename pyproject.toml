@@ -1,6 +1,6 @@
 [project]
 name = "pysci-auditor"
-version = "0.4.0"
+version = "0.4.1"
 description = "Strictly read-only two-layer Python code auditor (Ruff --no-fix / BasedPyright / AST + scientific silent-bug probes in a bwrap sandbox) with LLM triage handoff."
 readme = "README.md"
 license = { file = "LICENSE" }

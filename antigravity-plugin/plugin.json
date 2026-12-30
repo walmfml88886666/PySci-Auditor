@@ -1,7 +1,7 @@
 {
   "name": "pysci-auditor",
   "displayName": "PySci-Auditor",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Strictly read-only two-layer Python code auditor (Ruff --no-fix, BasedPyright, built-in AST + scientific/ML/robotics-simulation silent-bug probes in a bwrap sandbox) that returns structured evidence for LLM triage and never modifies user code.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

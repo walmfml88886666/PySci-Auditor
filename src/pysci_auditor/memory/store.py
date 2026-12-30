@@ -37,6 +37,10 @@ class AuditorLedger:
                     total_issues INTEGER NOT NULL,
                     suppressed_count INTEGER NOT NULL,
                     dynamic_status TEXT NOT NULL,
+                    audit_state TEXT NOT NULL DEFAULT 'NOT_RUN',
+                    auditor_version TEXT NOT NULL DEFAULT '',
+                    config_hash TEXT NOT NULL DEFAULT '',
+                    preflight_resolved INTEGER NOT NULL DEFAULT 0,
                     report_hash TEXT NOT NULL,
                     report_json TEXT NOT NULL,
                     created_at TEXT NOT NULL
@@ -54,6 +58,16 @@ class AuditorLedger:
                 );
                 """
             )
+            existing_cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(audit_runs)").fetchall()}
+            migrations = [
+                ("audit_state", "TEXT NOT NULL DEFAULT 'NOT_RUN'"),
+                ("auditor_version", "TEXT NOT NULL DEFAULT ''"),
+                ("config_hash", "TEXT NOT NULL DEFAULT ''"),
+                ("preflight_resolved", "INTEGER NOT NULL DEFAULT 0"),
+            ]
+            for col_name, col_def in migrations:
+                if col_name not in existing_cols:
+                    conn.execute(f"ALTER TABLE audit_runs ADD COLUMN {col_name} {col_def}")
 
     def record_audit_run(
         self,
@@ -65,16 +79,22 @@ class AuditorLedger:
         suppressed_count: int,
         dynamic_status: str,
         report: dict[str, Any],
+        audit_state: str = "NOT_RUN",
+        auditor_version: str = "",
+        config_hash: str = "",
+        preflight_resolved: bool = False,
+        report_digest: str = "",
     ) -> str:
         payload_str = json.dumps(report, sort_keys=True)
-        report_hash = hashlib.sha256(payload_str.encode("utf-8")).hexdigest()[:24]
+        report_hash = report_digest or hashlib.sha256(payload_str.encode("utf-8")).hexdigest()[:24]
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO audit_runs
-                (run_id, target_path, files_scanned, total_issues, suppressed_count, dynamic_status, report_hash, report_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (run_id, target_path, files_scanned, total_issues, suppressed_count, dynamic_status,
+                 audit_state, auditor_version, config_hash, preflight_resolved, report_hash, report_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     run_id,
@@ -83,12 +103,25 @@ class AuditorLedger:
                     total_issues,
                     suppressed_count,
                     dynamic_status,
+                    audit_state,
+                    auditor_version,
+                    config_hash,
+                    1 if preflight_resolved else 0,
                     report_hash,
                     payload_str,
                     now,
                 ),
             )
         return report_hash
+
+    def get_audit_run(self, run_id: str) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM audit_runs WHERE run_id = ?", (run_id,)).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        d["preflight_resolved"] = bool(d.get("preflight_resolved", 0))
+        return d
 
 
 class VerifiedExperienceStore:

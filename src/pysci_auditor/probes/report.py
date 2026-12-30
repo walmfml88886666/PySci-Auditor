@@ -12,6 +12,12 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from pysci_auditor.core.provenance import (
+    compute_config_hash,
+    compute_report_digest,
+    derive_audit_state,
+    fingerprint_set_digest,
+)
 from pysci_auditor.core.state import (
     CodeIssue,
     EngineStatus,
@@ -25,7 +31,11 @@ from pysci_auditor.probes.fs_utils import (
     discover_source_files,
     extract_context_slice,
 )
-from pysci_auditor.probes.layer1_general import run_layer1_general_audit
+from pysci_auditor.probes.layer1_general import (
+    DEFAULT_RUFF_IGNORE,
+    DEFAULT_RUFF_SELECT,
+    run_layer1_general_audit,
+)
 from pysci_auditor.probes.sandbox import build_bwrap_command, find_bwrap_binary, is_bwrap_usable
 from pysci_auditor.probes.static_ast import scan_python_file
 
@@ -138,11 +148,45 @@ def run_silent_bug_audit(
         executed.extend(result["names"])
         skipped.extend(f"{path}:{name}" for name in result["skipped"])
 
+    from pysci_auditor import __version__
+
     status = "disabled"
     if enabled:
         status = "incomplete" if errors or skipped else ("completed" if executed else "not_applicable")
     risks = [ev for ev in hits if ev.severity in {"high", "medium"}]
-    passed = bool(files) and not risks and status != "incomplete"
+    cfg_hash = compute_config_hash(
+        {
+            "auditor_version": __version__,
+            "layer": "layer2_scientific",
+            "domain_hint": domain_hint,
+            "run_dynamic_probe": enabled,
+            "dynamic_isolation": isolation,
+            "max_dynamic_files": MAX_DYNAMIC_FILES,
+            "probe_timeout_seconds": PROBE_TIMEOUT,
+        }
+    )
+    audit_state, preflight_resolved, state_reason = derive_audit_state(
+        executed=True,
+        auditor_version=__version__,
+        config_hash=cfg_hash,
+        files_scanned=len(files),
+        blocking_issues_count=len(risks),
+        dynamic_status=status,
+        dynamic_errors=errors,
+        dynamic_skipped=skipped,
+    )
+    report_digest = compute_report_digest(
+        {
+            "layer": "layer2_scientific",
+            "audit_state": audit_state,
+            "auditor_version": __version__,
+            "config_hash": cfg_hash,
+            "files_scanned": len(files),
+            "dynamic_status": status,
+            "ev_fps": sorted(f"{e.category}:{e.line_no}:{e.fingerprint}" for e in hits),
+        }
+    )
+    passed = audit_state == "PASS"
     if not files:
         summary = "No auditable Python source files found."
     elif risks:
@@ -156,6 +200,7 @@ def run_silent_bug_audit(
     )
     if status == "incomplete":
         summary += f" Dynamic coverage is incomplete ({len(errors)} file error(s)); cannot declare passed."
+    summary += f" [audit_state={audit_state}, version={__version__}, config_hash={cfg_hash}]"
     return SilentBugReport(
         target_path=str(resolved),
         domain_hint=domain_hint,
@@ -167,6 +212,12 @@ def run_silent_bug_audit(
         dynamic_errors=errors,
         dynamic_skipped=skipped,
         dynamic_probes_executed=executed,
+        auditor_version=__version__,
+        config_hash=cfg_hash,
+        report_digest=report_digest,
+        audit_state=audit_state,
+        preflight_resolved=preflight_resolved,
+        audit_state_reason=state_reason,
         summary=summary,
     )
 
@@ -276,25 +327,81 @@ def run_full_python_audit(
     git_diff_only: bool = False,
 ) -> FullPythonAuditReport:
     """Run unified Layer 1 + Layer 2 read-only audit and emit a structured `llm_triage_packet`."""
+    from pysci_auditor import __version__
+
     enabled, isolation = _resolve_dynamic_mode(run_dynamic_probe)
     resolved = target_path.expanduser().resolve()
     engine_statuses: list[EngineStatus] = []
     all_issues: list[CodeIssue] = []
     files_scanned = 0
+    suppressed_set = suppressed_fingerprints or set()
+
+    base_config_payload: dict[str, Any] = {
+        "auditor_version": __version__,
+        "layer": "full_two_layer",
+        "domain_hint": domain_hint,
+        "include_general": include_general,
+        "strict_types": strict_types,
+        "git_diff_only": git_diff_only,
+        "run_dynamic_probe": enabled,
+        "dynamic_isolation": isolation,
+        "max_issues": max_issues,
+        "context_window": context_window,
+        "max_dynamic_files": MAX_DYNAMIC_FILES,
+        "probe_timeout_seconds": PROBE_TIMEOUT,
+        "ruff_select": DEFAULT_RUFF_SELECT if include_general else "",
+        "ruff_ignore": DEFAULT_RUFF_IGNORE if include_general else "",
+        "suppressed_fingerprints_count": len(suppressed_set),
+        "suppressed_fingerprints_digest": fingerprint_set_digest(suppressed_set),
+    }
 
     target_files: list[Path]
     if git_diff_only:
         target_files = discover_git_changed_python_files(resolved)
         if not target_files:
+            cfg_hash = compute_config_hash({**base_config_payload, "engine_versions": {}})
+            audit_state, preflight_resolved, state_reason = derive_audit_state(
+                executed=False,
+                auditor_version=__version__,
+                config_hash=cfg_hash,
+                files_scanned=0,
+                blocking_issues_count=0,
+                not_run_reason="no_changed_python_files",
+            )
+            digest = compute_report_digest(
+                {
+                    "layer": "full_two_layer",
+                    "audit_state": audit_state,
+                    "auditor_version": __version__,
+                    "config_hash": cfg_hash,
+                    "files_scanned": 0,
+                    "git_diff_only": True,
+                }
+            )
             return FullPythonAuditReport(
                 target_path=str(resolved),
                 domain_hint=domain_hint,
                 files_scanned=0,
-                summary="No added or modified .py files in the Git working tree (git_diff_only=True). Read-only.",
+                auditor_version=__version__,
+                config_hash=cfg_hash,
+                report_digest=digest,
+                audit_state=audit_state,
+                preflight_resolved=preflight_resolved,
+                audit_state_reason=state_reason,
+                summary=(
+                    "No added or modified .py files in the Git working tree (git_diff_only=True). Read-only. "
+                    f"[audit_state={audit_state}, version={__version__}, config_hash={cfg_hash}]"
+                ),
                 llm_triage_packet={
                     "role": "llm_independent_triage_reviewer",
                     "read_only": True,
                     "git_diff_only": True,
+                    "audit_state": audit_state,
+                    "audit_state_reason": state_reason,
+                    "preflight_resolved": preflight_resolved,
+                    "auditor_version": __version__,
+                    "config_hash": cfg_hash,
+                    "report_digest": digest,
                     "verification_checklist_count": 0,
                     "verification_checklist": [],
                     "semantic_blind_spots_to_check": _SEMANTIC_BLIND_SPOTS,
@@ -394,6 +501,40 @@ def run_full_python_audit(
     by_sev = dict(Counter(i.severity for i in active))
     by_cat = dict(Counter(i.category for i in active))
 
+    blocking_count = by_sev.get("high", 0) + by_sev.get("medium", 0)
+    cfg_hash = compute_config_hash(
+        {
+            **base_config_payload,
+            "engine_versions": {st.engine: st.version for st in engine_statuses},
+        }
+    )
+    audit_state, preflight_resolved, state_reason = derive_audit_state(
+        executed=True,
+        auditor_version=__version__,
+        config_hash=cfg_hash,
+        files_scanned=files_scanned,
+        blocking_issues_count=blocking_count,
+        dynamic_status=dyn_status,
+        dynamic_errors=l2_errs,
+        dynamic_skipped=l2_skipped,
+        engine_statuses=engine_statuses,
+    )
+    report_digest = compute_report_digest(
+        {
+            "layer": "full_two_layer",
+            "audit_state": audit_state,
+            "auditor_version": __version__,
+            "config_hash": cfg_hash,
+            "files_scanned": files_scanned,
+            "dynamic_status": dyn_status,
+            "suppressed_count": suppressed_count,
+            "by_layer": by_layer,
+            "by_severity": by_sev,
+            "by_category": by_cat,
+            "issue_fps": sorted(f"{i.rule_id}:{i.line_no}:{i.fingerprint}" for i in active),
+        }
+    )
+
     checklist = [
         {
             "issue_id": i.issue_id,
@@ -412,6 +553,12 @@ def run_full_python_audit(
     triage_packet = {
         "role": "llm_independent_triage_reviewer",
         "read_only": True,
+        "audit_state": audit_state,
+        "audit_state_reason": state_reason,
+        "preflight_resolved": preflight_resolved,
+        "auditor_version": __version__,
+        "config_hash": cfg_hash,
+        "report_digest": report_digest,
         "instructions": (
             "Verify each candidate issue below using `context_slice` and cross-file inspection as needed. "
             "Label each as [Confirmed / False Positive / Needs Context], filter out false positives, and summarize "
@@ -429,7 +576,8 @@ def run_full_python_audit(
         f"(L1 general {by_layer.get('layer1_general', 0)} / L2 scientific {by_layer.get('layer2_scientific', 0)}; "
         f"high {by_sev.get('high', 0)} / medium {by_sev.get('medium', 0)} / low {by_sev.get('low', 0)}; "
         f"suppressed {suppressed_count}; dynamic={dyn_status}, isolation={isolation}). "
-        "No user code was modified; hand off to the host LLM for verification."
+        "No user code was modified; hand off to the host LLM for verification. "
+        f"[audit_state={audit_state}, version={__version__}, config_hash={cfg_hash}]"
     )
     return FullPythonAuditReport(
         target_path=str(resolved),
@@ -448,6 +596,12 @@ def run_full_python_audit(
         dynamic_probes_executed=l2_exec,
         dynamic_errors=l2_errs,
         dynamic_skipped=l2_skipped,
+        auditor_version=__version__,
+        config_hash=cfg_hash,
+        report_digest=report_digest,
+        audit_state=audit_state,
+        preflight_resolved=preflight_resolved,
+        audit_state_reason=state_reason,
         issues=returned,
         llm_triage_packet=triage_packet,
         summary=summary,
